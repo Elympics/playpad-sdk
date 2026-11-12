@@ -93,7 +93,8 @@ namespace ElympicsPlayPad.Editor.UnityCli
             + "and report all values like " + PlayPadPreProcessBuild.GetTemplateValuesCommand + ". TEMPLATE_* environment variables still override them in builds.",
             Tags = new[] { "elympics/playpad/template" })]
         public static object SetTemplateValues(
-            [CliArg("environment", "Elympics environment the lobby connects to, e.g. prod or stg. Builds default to prod.")] string environment = "",
+            [CliArg("environment", "Elympics environment the lobby page plays on: staging or production, exactly. "
+                + "The page ignores any other name (stg too) and plays where its Environment menu says, production by default. Builds default to prod.")] string environment = "",
             [CliArg("region", "Elympics region the lobby plays in (" + PlayPadPreProcessBuild.ListRegionsCommand + " lists the game's regions). WebGL builds with the template fail without one.")]
             string region = "",
             [CliArg("queue", "Matchmaking queue the lobby joins. Builds default to solo.")] string queue = "") => CliRun.Run(() =>
