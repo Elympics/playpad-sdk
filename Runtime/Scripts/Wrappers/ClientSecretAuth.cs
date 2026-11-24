@@ -15,8 +15,7 @@ namespace ElympicsPlayPad.Wrappers
         private static string ClientSecretPlayerPrefsKey =>
             PlayModeInstance.PlayerName is { } playerName ? $"{ClientSecretPlayerPrefsKeyBase}_{playerName}" : ClientSecretPlayerPrefsKeyBase;
 
-        internal static string GetAuthUrl(ElympicsConfig config) =>
-            ApplicationParameters.Parameters.AuthEndpoint.GetValue(config.GetV2Endpoint("auth")).GetAbsoluteOrRelativeString();
+        internal static string GetAuthUrl(ElympicsConfig config) => config.ElympicsAuthEndpoint;
 
         /// <remarks>Cached for the session, so an empty client secret parameter creates one new user, not one per caller.</remarks>
         internal static string GetOrCreateClientSecret() => clientSecret ??= ReadOrCreateClientSecret();

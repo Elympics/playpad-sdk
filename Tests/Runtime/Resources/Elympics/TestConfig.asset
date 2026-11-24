@@ -12,8 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3cbda3b6548e73a4abba8ab9879eefe1, type: 3}
   m_Name: TestConfig
   m_EditorClassIdentifier: 
-  elympicsWebEndpoint: https://api.elympics.cc
-  elympicsGameServersEndpoint: https://gs.elympics.ai
+  environment: 0
+  customApiEndpoint:
+  customAuthEndpoint:
+  customLobbyEndpoint:
+  customGameServersEndpoint:
+  elympicsWebEndpoint:
   availableGames:
   - {fileID: 11400000, guid: 1f788f3397773b14383cddf73f3455ff, type: 2}
   bootScene: 
