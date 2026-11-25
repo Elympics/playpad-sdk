@@ -1,0 +1,248 @@
+#nullable enable
+using System;
+using System.Collections;
+using Elympics;
+using Elympics.Cysharp.Threading.Tasks;
+using Elympics.Models.Authentication;
+using ElympicsPlayPad.Auth;
+using ElympicsPlayPad.Auth.Models;
+using ElympicsPlayPad.Tests.Lobby.Common;
+using ElympicsPlayPad.Tests.Lobby.Common.MockSetup;
+using ElympicsPlayPad.Wrappers;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace ElympicsPlayPad.Tests
+{
+    public class TestGuestLogin
+    {
+        private static readonly Guid UserId = new("00000000-0000-0000-0000-000000000042");
+
+        private GuestLoginTestScope _scope = null!;
+
+        private FakeGuestAuthClient Client => _scope.Client;
+
+        [SetUp]
+        public void SetUp() => _scope = new GuestLoginTestScope(UserId);
+
+        [TearDown]
+        public void TearDown() => _scope.Dispose();
+
+        private static UniTask<ElympicsException> AssertLoginThrowsAsync() =>
+            AsyncAsserts.AssertThrowsAsync<ElympicsException>(async () => _ = await GuestLogin.GetAuthDataAsync());
+
+        [UnityTest]
+        public IEnumerator ValidStoredTokenIsUsedWithoutAnyRequest() => UniTask.ToCoroutine(async () =>
+        {
+            var token = Client.CreateAccessToken(TimeSpan.FromHours(1));
+            _scope.SaveTokens(token, "stored-refresh");
+
+            var authData = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(authData.UserId, Is.EqualTo(UserId));
+            Assert.That(authData.JwtToken, Is.EqualTo(token));
+            Assert.That(authData.AuthType, Is.EqualTo(AuthType.ClientSecret));
+            Assert.That(Client.CreateCalls, Is.Zero);
+            Assert.That(Client.RefreshCalls, Is.Zero);
+        });
+
+        [UnityTest]
+        public IEnumerator ExpiredStoredTokenIsRefreshed() => UniTask.ToCoroutine(async () =>
+        {
+            _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(-1)), "stored-refresh");
+
+            var authData = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(Client.RefreshedWith, Is.EqualTo(new[] { "stored-refresh" }));
+            Assert.That(Client.CreateCalls, Is.Zero);
+            Assert.That(authData.UserId, Is.EqualTo(UserId));
+            Assert.That(JwtTokenUtil.IsJwtExpired(authData.JwtToken), Is.False);
+        });
+
+        [UnityTest]
+        public IEnumerator TokenWithLessThanFiveMinutesLeftIsRefreshed() => UniTask.ToCoroutine(async () =>
+        {
+            _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(4)), "stored-refresh");
+
+            _ = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(Client.RefreshCalls, Is.EqualTo(1));
+        });
+
+        [UnityTest]
+        public IEnumerator RotatedTokensAreSavedAtOnce() => UniTask.ToCoroutine(async () =>
+        {
+            _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(-1)), "stored-refresh");
+
+            var authData = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(PlayerPrefs.GetString(_scope.GetAccessTokenKey()), Is.EqualTo(authData.JwtToken));
+            Assert.That(PlayerPrefs.GetString(_scope.GetRefreshTokenKey()), Is.EqualTo("refresh-rotated-2"));
+        });
+
+        [UnityTest]
+        public IEnumerator RejectedRefreshCreatesANewGuest() => UniTask.ToCoroutine(async () =>
+        {
+            _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(-1)), "used-refresh");
+            Client.RefreshFailure = GuestAuthFailure.Rejected;
+
+            var authData = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(Client.RefreshCalls, Is.EqualTo(1));
+            Assert.That(Client.CreateCalls, Is.EqualTo(1));
+            Assert.That(PlayerPrefs.GetString(_scope.GetAccessTokenKey()), Is.EqualTo(authData.JwtToken));
+            Assert.That(PlayerPrefs.GetString(_scope.GetRefreshTokenKey()), Does.StartWith("refresh-created-"));
+        });
+
+        [UnityTest]
+        public IEnumerator MissingRefreshTokenCreatesANewGuest() => UniTask.ToCoroutine(async () =>
+        {
+            _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(-1)), string.Empty);
+
+            _ = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(Client.RefreshCalls, Is.Zero);
+            Assert.That(Client.CreateCalls, Is.EqualTo(1));
+        });
+
+        [UnityTest]
+        public IEnumerator NothingStoredCreatesAndSavesAGuest() => UniTask.ToCoroutine(async () =>
+        {
+            var authData = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(Client.CreateCalls, Is.EqualTo(1));
+            Assert.That(PlayerPrefs.GetString(_scope.GetAccessTokenKey()), Is.EqualTo(authData.JwtToken));
+            Assert.That(PlayerPrefs.HasKey(_scope.GetRefreshTokenKey()), Is.True);
+        });
+
+        [UnityTest]
+        public IEnumerator MalformedStoredTokenIsReplaced() => UniTask.ToCoroutine(async () =>
+        {
+            _scope.SaveTokens("not-a-jwt", string.Empty);
+
+            var authData = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(Client.CreateCalls, Is.EqualTo(1));
+            Assert.That(authData.UserId, Is.EqualTo(UserId));
+        });
+
+        [UnityTest]
+        public IEnumerator UnreadableStoredTokenWithLifetimeLeftIsClearedAndReplaced() => UniTask.ToCoroutine(async () =>
+        {
+            var unreadable = GuestTokenFactory.CreateAccessToken(UserId, TimeSpan.FromHours(1), authType: "unknown-auth-type");
+            _scope.SaveTokens(unreadable, "stored-refresh");
+
+            var authData = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(Client.CreateCalls, Is.EqualTo(1));
+            Assert.That(Client.RefreshCalls, Is.Zero);
+            Assert.That(authData.JwtToken, Is.Not.EqualTo(unreadable));
+            Assert.That(PlayerPrefs.GetString(_scope.GetAccessTokenKey()), Is.EqualTo(authData.JwtToken));
+        });
+
+        [UnityTest]
+        public IEnumerator UnavailablePlatformOnRefreshThrowsWithoutCreatingAGuest() => UniTask.ToCoroutine(async () =>
+        {
+            var expired = Client.CreateAccessToken(TimeSpan.FromMinutes(-1));
+            _scope.SaveTokens(expired, "stored-refresh");
+            Client.RefreshFailure = GuestAuthFailure.Unavailable;
+
+            var exception = await AssertLoginThrowsAsync();
+
+            Assert.That(exception.Message, Is.EqualTo(
+                "Guest login failed: platform-a.test unreachable. Fix: check the network or Preferences → Elympics / ELYMPICS_PLATFORM."));
+            Assert.That(Client.CreateCalls, Is.Zero);
+            Assert.That(PlayerPrefs.GetString(_scope.GetAccessTokenKey()), Is.EqualTo(expired));
+            Assert.That(PlayerPrefs.GetString(_scope.GetRefreshTokenKey()), Is.EqualTo("stored-refresh"));
+        });
+
+        [UnityTest]
+        public IEnumerator UnavailablePlatformOnCreateThrowsAndSavesNothing() => UniTask.ToCoroutine(async () =>
+        {
+            Client.CreateFailure = GuestAuthFailure.Unavailable;
+
+            var exception = await AssertLoginThrowsAsync();
+
+            StringAssert.Contains("unreachable", exception.Message);
+            Assert.That(PlayerPrefs.HasKey(_scope.GetAccessTokenKey()), Is.False);
+        });
+
+        [UnityTest]
+        public IEnumerator TokensAreSeparatedByPlatformHostAndPort() => UniTask.ToCoroutine(async () =>
+        {
+            var first = await GuestLogin.GetAuthDataAsync();
+
+            ElympicsEndpoints.SetTestOverride(platform: "https://platform-a.test:9443/api");
+            var otherPort = await GuestLogin.GetAuthDataAsync();
+            ElympicsEndpoints.SetTestOverride(platform: "https://platform-b.test/api");
+            var otherHost = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(Client.CreateCalls, Is.EqualTo(3));
+            Assert.That(PlayerPrefs.GetString(_scope.GetAccessTokenKey()), Is.EqualTo(first.JwtToken));
+            Assert.That(PlayerPrefs.GetString(_scope.GetAccessTokenKey("platform-a.test:9443", GuestLogin.DefaultSlot)), Is.EqualTo(otherPort.JwtToken));
+            Assert.That(PlayerPrefs.GetString(_scope.GetAccessTokenKey("platform-b.test:443", GuestLogin.DefaultSlot)), Is.EqualTo(otherHost.JwtToken));
+        });
+
+        [UnityTest]
+        public IEnumerator TokensAreSeparatedBySlot() => UniTask.ToCoroutine(async () =>
+        {
+            var defaultGuest = await GuestLogin.GetAuthDataAsync();
+            _scope.SetSlot("3");
+            var slotGuest = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(Client.CreateCalls, Is.EqualTo(2));
+            Assert.That(PlayerPrefs.GetString(_scope.GetAccessTokenKey()), Is.EqualTo(defaultGuest.JwtToken));
+            Assert.That(PlayerPrefs.GetString(_scope.GetAccessTokenKey("3")), Is.EqualTo(slotGuest.JwtToken));
+        });
+
+        [UnityTest]
+        public IEnumerator NewSlotSavesNothing() => UniTask.ToCoroutine(async () =>
+        {
+            _scope.SetSlot(GuestLogin.NewSlot);
+
+            var authData = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(authData.UserId, Is.EqualTo(UserId));
+            Assert.That(Client.CreateCalls, Is.EqualTo(1));
+            Assert.That(PlayerPrefs.HasKey(_scope.GetAccessTokenKey()), Is.False);
+            Assert.That(PlayerPrefs.HasKey(_scope.GetRefreshTokenKey()), Is.False);
+            Assert.That(PlayerPrefs.HasKey(_scope.GetAccessTokenKey(GuestLogin.NewSlot)), Is.False);
+            Assert.That(PlayerPrefs.HasKey(_scope.GetRefreshTokenKey(GuestLogin.NewSlot)), Is.False);
+        });
+
+        [UnityTest]
+        public IEnumerator NewSlotKeepsOneGuestForTheSession() => UniTask.ToCoroutine(async () =>
+        {
+            _scope.SetSlot(GuestLogin.NewSlot);
+
+            var first = await GuestLogin.GetAuthDataAsync();
+            var second = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(second.JwtToken, Is.EqualTo(first.JwtToken));
+            Assert.That(Client.CreateCalls, Is.EqualTo(1));
+        });
+
+        [UnityTest]
+        public IEnumerator LegacyClientSecretKeyIsDeleted() => UniTask.ToCoroutine(async () =>
+        {
+            PlayerPrefs.SetString("Elympics/AuthToken", Guid.NewGuid().ToString());
+
+            _ = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(PlayerPrefs.HasKey("Elympics/AuthToken"), Is.False);
+        });
+
+        [UnityTest]
+        public IEnumerator HasIssuedRecognizesOnlyTheLastIssuedToken() => UniTask.ToCoroutine(async () =>
+        {
+            var foreign = new AuthData(UserId, GuestTokenFactory.NonExpiringToken, AuthType.ClientSecret);
+            Assert.That(GuestLogin.HasIssued(foreign), Is.False);
+
+            var issued = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(GuestLogin.HasIssued(issued), Is.True);
+            Assert.That(GuestLogin.HasIssued(foreign), Is.False);
+        });
+    }
+}

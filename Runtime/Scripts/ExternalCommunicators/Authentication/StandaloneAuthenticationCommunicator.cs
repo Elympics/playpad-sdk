@@ -7,15 +7,13 @@ using Elympics.Models.Authentication;
 using ElympicsPlayPad.ExternalCommunicators.Authentication.Models;
 using UnityEngine;
 #if UNITY_EDITOR || !UNITY_WEBGL || ELYMPICS_PLAYPAD_KEEP_LOBBY
-using Elympics;
-using ElympicsPlayPad.Auth;
 using ElympicsPlayPad.Wrappers;
 #endif
 
 namespace ElympicsPlayPad.ExternalCommunicators.Authentication
 {
     /// <summary>
-    /// Stands in for the PlayPad website when the game runs on its own: logs in as a guest with the same client secret as
+    /// Stands in for the PlayPad website when the game runs on its own: logs in as a platform guest with the same tokens as
     /// <see cref="DefaultElympicsLobbyWrapper"/> and starts in lobby mode.
     /// </summary>
     /// <remarks>
@@ -33,17 +31,7 @@ namespace ElympicsPlayPad.ExternalCommunicators.Authentication
         public override event Action<AuthData>? AuthenticationUpdated;
 
 #if UNITY_EDITOR || !UNITY_WEBGL || ELYMPICS_PLAYPAD_KEEP_LOBBY
-        internal IAuthClient? AuthClient { get; set; }
-
-        public override async UniTask<AuthData> Authenticate(CancellationToken ct = default)
-        {
-            var authClient = AuthClient ??= new RemoteAuthClient(ClientSecretAuth.GetAuthUrl(
-                ElympicsConfig.Load() ?? throw new InvalidOperationException($"No {nameof(ElympicsConfig)} instance found.")));
-            var result = await authClient.AuthenticateWithClientSecret(ClientSecretAuth.GetOrCreateClientSecret(), ct);
-            if (result.IsFailure)
-                throw new ElympicsException($"Guest authentication failed: {result.Error}");
-            return result.Value;
-        }
+        public override UniTask<AuthData> Authenticate(CancellationToken ct = default) => GuestLogin.GetAuthDataAsync(ct);
 #else
         public override UniTask<AuthData> Authenticate(CancellationToken ct = default) =>
             throw new NotSupportedException("Standalone authentication needs the PlayPad lobby, which WebGL builds keep only with ELYMPICS_PLAYPAD_KEEP_LOBBY.");

@@ -1,0 +1,194 @@
+#nullable enable
+#if UNITY_EDITOR || !UNITY_WEBGL || ELYMPICS_PLAYPAD_KEEP_LOBBY
+using System;
+using System.Threading;
+using Elympics;
+using Elympics.Cysharp.Threading.Tasks;
+using Elympics.Models.Authentication;
+using ElympicsPlayPad.Auth;
+using ElympicsPlayPad.Auth.Models;
+using ElympicsPlayPad.ExternalCommunicators.Authentication.Utility;
+using ElympicsPlayPad.JWT.Extensions;
+using UnityEngine;
+
+namespace ElympicsPlayPad.Wrappers
+{
+    /// <summary>
+    /// The platform guest login shared by <see cref="DefaultElympicsLobbyWrapper"/> and the standalone authenticator, so both log in as the same user.
+    /// Tokens are kept in PlayerPrefs per platform host, port and slot (<c>ELYMPICS_GUEST_SLOT</c>, the Multiplayer Play Mode player name, or <c>default</c>).
+    /// </summary>
+    internal static class GuestLogin
+    {
+        /// <summary>Slot value that logs in as a fresh guest on every process start and saves nothing.</summary>
+        internal const string NewSlot = "new";
+        internal const string DefaultSlot = "default";
+        internal const string KeyPrefix = "Elympics/Guest/";
+
+        private const string LegacyKeyBase = "Elympics/AuthToken";
+        private const string AccessTokenKeySuffix = "AccessToken";
+        private const string RefreshTokenKeySuffix = "RefreshToken";
+
+        private static readonly TimeSpan MinimumRemainingLifetime = TimeSpan.FromMinutes(5);
+
+        /// <summary>Replaced by tests. When null, the client for <see cref="ElympicsEndpoints.Platform"/> is used.</summary>
+        internal static IGuestAuthClient? Client { get; set; }
+
+        private static string? lastIssuedJwt;
+        private static GuestTokens? sessionTokens;
+        private static bool legacyKeysDeleted;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        internal static void ResetState()
+        {
+            Client = null;
+            lastIssuedJwt = null;
+            sessionTokens = null;
+            legacyKeysDeleted = false;
+        }
+
+        /// <summary>True if <paramref name="authData"/> holds the JWT this class issued last.</summary>
+        internal static bool HasIssued(AuthData authData) => lastIssuedJwt != null && authData.JwtToken == lastIssuedJwt;
+
+        internal static UniTask<AuthData> GetAuthDataAsync(CancellationToken ct = default)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return UniTask.FromException<AuthData>(new ElympicsException("Guest login isn't available in WebGL builds: the PlayPad host page provides the login."));
+#else
+            return LogInAsync(ct);
+#endif
+        }
+
+#if !UNITY_WEBGL || UNITY_EDITOR
+        private static async UniTask<AuthData> LogInAsync(CancellationToken ct)
+        {
+            DeleteLegacyKeys();
+
+            var platformUri = new Uri(ElympicsEndpoints.Platform);
+            var slot = ResolveSlot();
+            var isSaved = slot != NewSlot;
+            var keyBase = $"{KeyPrefix}{platformUri.Host}:{platformUri.Port}/{slot}/";
+            var client = Client ?? new PlatformGuestAuthClient(ElympicsEndpoints.Platform);
+
+            var stored = isSaved ? LoadTokens(keyBase) : sessionTokens;
+            if (stored is { } current)
+            {
+                if (HasEnoughLifetime(current.AccessToken))
+                {
+                    if (TryCreateAuthData(current.AccessToken, out var storedAuthData))
+                        return storedAuthData;
+                    ClearTokens(keyBase, isSaved);
+                }
+                else if (!string.IsNullOrEmpty(current.RefreshToken))
+                {
+                    var refreshed = await client.RefreshAsync(current.RefreshToken, ct);
+                    if (refreshed.IsSuccess)
+                        return SaveAndCreateAuthData(refreshed.Value, keyBase, isSaved);
+                    if (refreshed.Error.Failure == GuestAuthFailure.Unavailable)
+                        throw CreateUnreachableException(platformUri);
+                }
+            }
+
+            var created = await client.CreateGuestAsync(ct);
+            if (created.IsSuccess)
+                return SaveAndCreateAuthData(created.Value, keyBase, isSaved);
+            throw created.Error.Failure == GuestAuthFailure.Unavailable
+                ? CreateUnreachableException(platformUri)
+                : new ElympicsException($"Guest login failed: {platformUri.Host} rejected the request. Fix: check Preferences → Elympics / ELYMPICS_PLATFORM.");
+        }
+
+        private static string ResolveSlot()
+        {
+            var parameterValue = ApplicationParameters.Parameters.GuestSlot.GetValue();
+            if (!string.IsNullOrEmpty(parameterValue))
+                return parameterValue!;
+            return PlayModeInstance.PlayerName ?? DefaultSlot;
+        }
+
+        private static GuestTokens? LoadTokens(string keyBase)
+        {
+            var accessToken = PlayerPrefs.GetString(keyBase + AccessTokenKeySuffix, string.Empty);
+            var refreshToken = PlayerPrefs.GetString(keyBase + RefreshTokenKeySuffix, string.Empty);
+            return accessToken.Length == 0 && refreshToken.Length == 0 ? null : new GuestTokens(accessToken, refreshToken);
+        }
+
+        private static void ClearTokens(string keyBase, bool isSaved)
+        {
+            if (isSaved)
+            {
+                PlayerPrefs.DeleteKey(keyBase + AccessTokenKeySuffix);
+                PlayerPrefs.DeleteKey(keyBase + RefreshTokenKeySuffix);
+                PlayerPrefs.Save();
+            }
+            else
+                sessionTokens = null;
+        }
+
+        private static bool TryCreateAuthData(string accessToken, out AuthData authData)
+        {
+            try
+            {
+                authData = CreateAuthData(accessToken);
+                return true;
+            }
+            catch (Exception)
+            {
+                authData = default!;
+                return false;
+            }
+        }
+
+        private static AuthData SaveAndCreateAuthData(GuestTokens tokens, string keyBase, bool isSaved)
+        {
+            if (isSaved)
+            {
+                PlayerPrefs.SetString(keyBase + AccessTokenKeySuffix, tokens.AccessToken);
+                PlayerPrefs.SetString(keyBase + RefreshTokenKeySuffix, tokens.RefreshToken);
+                PlayerPrefs.Save();
+            }
+            else
+                sessionTokens = tokens;
+            return CreateAuthData(tokens.AccessToken);
+        }
+
+        private static bool HasEnoughLifetime(string accessToken)
+        {
+            try
+            {
+                return JwtTokenUtil.GetTimeLeft(accessToken) > MinimumRemainingLifetime;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private static AuthData CreateAuthData(string accessToken)
+        {
+            var userId = new Guid(JwtTokenUtil.ReadPayload(accessToken).nameid);
+            var authType = AuthTypeRawUtility.ConvertToAuthType(accessToken.ExtractUnityPayloadFromJwt().authType!);
+            lastIssuedJwt = accessToken;
+            return new AuthData(userId, accessToken, authType);
+        }
+
+        private static ElympicsException CreateUnreachableException(Uri platformUri) =>
+            new($"Guest login failed: {platformUri.Host} unreachable. Fix: check the network or Preferences → Elympics / ELYMPICS_PLATFORM.");
+
+        private static void DeleteLegacyKeys()
+        {
+            if (legacyKeysDeleted)
+                return;
+            legacyKeysDeleted = true;
+            DeleteKeyIfPresent(LegacyKeyBase);
+            if (PlayModeInstance.PlayerName is { } playerName)
+                DeleteKeyIfPresent($"{LegacyKeyBase}_{playerName}");
+        }
+
+        private static void DeleteKeyIfPresent(string key)
+        {
+            if (PlayerPrefs.HasKey(key))
+                PlayerPrefs.DeleteKey(key);
+        }
+#endif
+    }
+}
+#endif

@@ -13,15 +13,6 @@ namespace ElympicsPlayPad.Wrappers.Connection
 {
     internal abstract class AuthorizationStrategy
     {
-        private readonly IAuthClient _authClient;
-        private readonly string _clientSecret;
-
-        protected AuthorizationStrategy(IAuthClient authClient, string clientSecret)
-        {
-            _authClient = authClient;
-            _clientSecret = clientSecret;
-        }
-
         public abstract UniTask<Result<AuthData?, string>> Authorize(ConnectionData data);
 
         protected async UniTask<Result<AuthData?, string>> AuthenticateWithCachedData(CachedAuthData data)
@@ -33,7 +24,7 @@ namespace ElympicsPlayPad.Wrappers.Connection
             {
                 if (!JwtTokenUtil.IsJwtExpired(cachedData.JwtToken))
                     return Result<AuthData?, string>.Success(cachedData);
-                if (data.AutoRetryIfExpired)
+                if (data.AutoRetryIfExpired && GuestLogin.HasIssued(cachedData))
                     return await AuthenticateWithAsync(cachedData.AuthType);
 
                 return Result<AuthData?, string>.Failure("JWT Token has expired.");
@@ -48,18 +39,12 @@ namespace ElympicsPlayPad.Wrappers.Connection
         {
             try
             {
-                switch (authType)
+                return authType switch
                 {
-                    case AuthType.ClientSecret:
-                        var result = await _authClient.AuthenticateWithClientSecret(_clientSecret);
-                        return result.IsSuccess ? Result<AuthData?, string>.Success(result.Value) : Result<AuthData?, string>.Failure(result.Error);
-                    case AuthType.None:
-                        return Result<AuthData?, string>.Success(null);
-                    case AuthType.EthAddress:
-                    case AuthType.Telegram:
-                    default:
-                        return Result<AuthData?, string>.Failure($"Implicit authorization is not supported for the specified authentication type: {authType}.");
-                }
+                    AuthType.ClientSecret => Result<AuthData?, string>.Success(await GuestLogin.GetAuthDataAsync()),
+                    AuthType.None => Result<AuthData?, string>.Success(null),
+                    _ => Result<AuthData?, string>.Failure($"Implicit authorization is not supported for the specified authentication type: {authType}."),
+                };
             }
             catch (Exception e)
             {
@@ -72,8 +57,7 @@ namespace ElympicsPlayPad.Wrappers.Connection
     {
         private readonly AuthData _currentAuthData;
 
-        public AuthorizedStrategy(AuthData currentAuthData, IAuthClient authClient, string clientSecret) : base(authClient, clientSecret) =>
-            _currentAuthData = currentAuthData;
+        public AuthorizedStrategy(AuthData currentAuthData) => _currentAuthData = currentAuthData;
 
         public override UniTask<Result<AuthData?, string>> Authorize(ConnectionData data)
         {
@@ -84,9 +68,6 @@ namespace ElympicsPlayPad.Wrappers.Connection
 
     internal class UnauthorizedStrategy : AuthorizationStrategy
     {
-        public UnauthorizedStrategy(IAuthClient authClient, string clientSecret) : base(authClient, clientSecret)
-        { }
-
         public override async UniTask<Result<AuthData?, string>> Authorize(ConnectionData data)
         {
             if (data.AuthFromCacheData.HasValue)

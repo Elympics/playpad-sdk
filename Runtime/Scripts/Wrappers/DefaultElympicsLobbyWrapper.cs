@@ -7,7 +7,6 @@ using Elympics.Cysharp.Threading.Tasks;
 using Elympics;
 using Elympics.Models.Authentication;
 using Elympics.SnapshotAnalysis.Retrievers;
-using ElympicsPlayPad.Auth;
 using ElympicsPlayPad.Auth.Models;
 using ElympicsPlayPad.ExternalCommunicators;
 using ElympicsPlayPad.Lobby;
@@ -68,8 +67,6 @@ namespace ElympicsPlayPad.Wrappers
             var serializerOptions = CreateSerializerOptions();
 
             _client = new LobbyClient(
-                new RemoteAuthClient(ClientSecretAuth.GetAuthUrl(config)),
-                ClientSecretAuth.GetOrCreateClientSecret(),
                 new DefaultRegionRetriever(),
                 ElympicsMatchLauncher.Instance,
                 gameConfig,

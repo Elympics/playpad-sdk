@@ -1,14 +1,13 @@
 using System;
 using System.Collections;
-using System.Threading;
 using Elympics;
 using Elympics.Cysharp.Threading.Tasks;
-using ElympicsPlayPad.Auth;
+using ElympicsPlayPad.Auth.Models;
 using ElympicsPlayPad.ExternalCommunicators.Authentication;
 using ElympicsPlayPad.ExternalCommunicators.Authentication.Models;
+using ElympicsPlayPad.Tests.Lobby.Common;
 using ElympicsPlayPad.Tests.Lobby.Common.MockSetup;
 using ElympicsPlayPad.Wrappers;
-using NSubstitute;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -22,16 +21,22 @@ namespace ElympicsPlayPad.Tests
 
         private GameObject _gameObject;
         private StandaloneAuthenticationCommunicator _sut;
+        private GuestLoginTestScope _guestScope;
 
         [SetUp]
         public void SetUp()
         {
+            _guestScope = new GuestLoginTestScope(UserId, GuestLogin.NewSlot);
             _gameObject = new GameObject(nameof(TestStandaloneAuthenticationCommunicator));
             _sut = _gameObject.AddComponent<StandaloneAuthenticationCommunicator>();
         }
 
         [TearDown]
-        public void TearDown() => Object.DestroyImmediate(_gameObject);
+        public void TearDown()
+        {
+            Object.DestroyImmediate(_gameObject);
+            _guestScope.Dispose();
+        }
 
         [UnityTest]
         public IEnumerator HandshakeStartsAGuestInLobbyMode() => UniTask.ToCoroutine(async () =>
@@ -44,31 +49,22 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator AuthenticateLogsInWithTheLobbyClientSecret() => UniTask.ToCoroutine(async () =>
+        public IEnumerator AuthenticateLogsInAsAPlatformGuest() => UniTask.ToCoroutine(async () =>
         {
-            var authClient = Substitute.For<IAuthClient>().CreateSuccessIAuthClient(UserId);
-            _sut.AuthClient = authClient;
-
             var authData = await _sut.Authenticate();
 
             Assert.That(authData.UserId, Is.EqualTo(UserId));
-            _ = authClient.Received(1).AuthenticateWithClientSecret(ClientSecretAuth.GetOrCreateClientSecret(), Arg.Any<CancellationToken>());
+            Assert.That(_guestScope.Client.CreateCalls, Is.EqualTo(1));
         });
 
         [UnityTest]
-        public IEnumerator AuthenticateThrowsWhenTheLoginFails() => UniTask.ToCoroutine(async () =>
+        public IEnumerator AuthenticateThrowsWhenThePlatformIsUnreachable() => UniTask.ToCoroutine(async () =>
         {
-            _sut.AuthClient = Substitute.For<IAuthClient>().CreateFailureIAuthClient();
+            _guestScope.Client.CreateFailure = GuestAuthFailure.Unavailable;
 
-            try
-            {
-                _ = await _sut.Authenticate();
-                Assert.Fail("Expected an exception.");
-            }
-            catch (ElympicsException e)
-            {
-                StringAssert.Contains("Guest authentication failed", e.Message);
-            }
+            var exception = await AsyncAsserts.AssertThrowsAsync<ElympicsException>(async () => _ = await _sut.Authenticate());
+
+            StringAssert.Contains("unreachable", exception.Message);
         });
 
         [UnityTest]

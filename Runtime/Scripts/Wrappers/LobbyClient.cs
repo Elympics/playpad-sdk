@@ -13,7 +13,6 @@ using Elympics.Cysharp.Threading.Tasks;
 using Elympics.Models.Authentication;
 using Elympics.SnapshotAnalysis.Retrievers;
 using Elympics.Util;
-using ElympicsPlayPad.Auth;
 using ElympicsPlayPad.Auth.Models;
 using ElympicsPlayPad.Lobby;
 using ElympicsPlayPad.Lobby.InternalModels;
@@ -67,8 +66,6 @@ namespace ElympicsPlayPad.Wrappers
         private bool _reconnecting;
         private bool _matchmakingCancelRequested;
 
-        private readonly IAuthClient _auth;
-        private readonly string _clientSecret;
         private readonly IAvailableRegionRetriever _regionRetriever;
         private readonly ElympicsMatchLauncher _launcher;
         private readonly ElympicsGameConfig _gameConfig;
@@ -80,16 +77,12 @@ namespace ElympicsPlayPad.Wrappers
             .WithMonitoringEnabled();
 
         public LobbyClient(
-            IAuthClient auth,
-            string clientSecret,
             IAvailableRegionRetriever regionRetriever,
             ElympicsMatchLauncher launcher,
             ElympicsGameConfig gameConfig,
             string lobbyUrl,
             Func<IWebSocketSessionController, WebSocketSession> createSession)
         {
-            _auth = auth;
-            _clientSecret = clientSecret;
             _regionRetriever = regionRetriever;
             _launcher = launcher;
             _gameConfig = gameConfig;
@@ -278,8 +271,8 @@ namespace ElympicsPlayPad.Wrappers
         private async UniTask Authorize(ConnectionData data)
         {
             AuthorizationStrategy strategy = AuthData is not null
-                ? new AuthorizedStrategy(AuthData, _auth, _clientSecret)
-                : new UnauthorizedStrategy(_auth, _clientSecret);
+                ? new AuthorizedStrategy(AuthData)
+                : new UnauthorizedStrategy();
             var result = await strategy.Authorize(data);
             if (result.IsFailure)
                 throw new ElympicsException($"Authentication failed {result.Error}");
