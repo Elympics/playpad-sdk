@@ -63,7 +63,7 @@ namespace ElympicsPlayPad.Wrappers
             var config = ElympicsConfig.Load() ?? throw new InvalidOperationException($"No {nameof(ElympicsConfig)} instance found.");
             var gameConfig = config.GetCurrentGameConfig()
                 ?? throw new InvalidOperationException($"No {nameof(ElympicsGameConfig)} instance found. Make sure {nameof(ElympicsConfig)} is set up correctly.");
-            var lobbyUrl = config.ElympicsLobbyEndpoint.AppendPathSegments(LobbyRoutes.Base).ToString();
+            var lobbyUrl = ElympicsEndpoints.Lobby.AppendPathSegments(LobbyRoutes.Base).ToString();
             var serializerOptions = CreateSerializerOptions();
 
             _client = new LobbyClient(
