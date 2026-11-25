@@ -1,6 +1,7 @@
 #nullable enable
 #if UNITY_EDITOR || !UNITY_WEBGL || ELYMPICS_PLAYPAD_KEEP_LOBBY
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Elympics;
 using Elympics.Cysharp.Threading.Tasks;
@@ -36,6 +37,7 @@ namespace ElympicsPlayPad.Wrappers
         private static string? lastIssuedJwt;
         private static GuestTokens? sessionTokens;
         private static bool legacyKeysDeleted;
+        private static readonly Dictionary<string, UniTaskCompletionSource<AuthData>> InFlightLogins = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void ResetState()
@@ -44,6 +46,7 @@ namespace ElympicsPlayPad.Wrappers
             lastIssuedJwt = null;
             sessionTokens = null;
             legacyKeysDeleted = false;
+            InFlightLogins.Clear();
         }
 
         /// <summary>True if <paramref name="authData"/> holds the JWT this class issued last.</summary>
@@ -65,8 +68,38 @@ namespace ElympicsPlayPad.Wrappers
 
             var platformUri = new Uri(ElympicsEndpoints.Platform);
             var slot = ResolveSlot();
-            var isSaved = slot != NewSlot;
             var keyBase = $"{KeyPrefix}{platformUri.Host}:{platformUri.Port}/{slot}/";
+
+            if (!InFlightLogins.TryGetValue(keyBase, out var login))
+            {
+                login = new UniTaskCompletionSource<AuthData>();
+                InFlightLogins[keyBase] = login;
+                RunLoginAsync(login, platformUri, keyBase, slot != NewSlot).Forget();
+            }
+
+            return await login.Task.AttachExternalCancellation(ct);
+        }
+
+        private static async UniTaskVoid RunLoginAsync(UniTaskCompletionSource<AuthData> login, Uri platformUri, string keyBase, bool isSaved)
+        {
+            try
+            {
+                _ = login.TrySetResult(await ExecuteLoginAsync(platformUri, keyBase, isSaved));
+            }
+            catch (Exception e)
+            {
+                _ = login.TrySetException(e);
+            }
+            finally
+            {
+                if (InFlightLogins.TryGetValue(keyBase, out var current) && current == login)
+                    _ = InFlightLogins.Remove(keyBase);
+            }
+        }
+
+        private static async UniTask<AuthData> ExecuteLoginAsync(Uri platformUri, string keyBase, bool isSaved)
+        {
+            var ct = CancellationToken.None;
             var client = Client ?? new PlatformGuestAuthClient(ElympicsEndpoints.Platform);
 
             var stored = isSaved ? LoadTokens(keyBase) : sessionTokens;

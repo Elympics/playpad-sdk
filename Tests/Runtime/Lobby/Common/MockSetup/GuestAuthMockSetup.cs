@@ -47,16 +47,23 @@ namespace ElympicsPlayPad.Tests.Lobby.Common.MockSetup
         public int RefreshCalls => RefreshedWith.Count;
         public List<string> RefreshedWith { get; } = new();
 
-        public UniTask<Result<GuestTokens, GuestAuthError>> CreateGuestAsync(CancellationToken ct = default)
+        /// <summary>When set, requests complete only after it is resolved.</summary>
+        public UniTaskCompletionSource? Gate { get; set; }
+
+        public async UniTask<Result<GuestTokens, GuestAuthError>> CreateGuestAsync(CancellationToken ct = default)
         {
             CreateCalls++;
-            return UniTask.FromResult(CreateResult(CreateFailure, "created"));
+            if (Gate != null)
+                await Gate.Task;
+            return CreateResult(CreateFailure, "created");
         }
 
-        public UniTask<Result<GuestTokens, GuestAuthError>> RefreshAsync(string refreshToken, CancellationToken ct = default)
+        public async UniTask<Result<GuestTokens, GuestAuthError>> RefreshAsync(string refreshToken, CancellationToken ct = default)
         {
             RefreshedWith.Add(refreshToken);
-            return UniTask.FromResult(CreateResult(RefreshFailure, "rotated"));
+            if (Gate != null)
+                await Gate.Task;
+            return CreateResult(RefreshFailure, "rotated");
         }
 
         public string CreateAccessToken(TimeSpan lifetime) => GuestTokenFactory.CreateAccessToken(UserId, lifetime, ++_issuedCount);

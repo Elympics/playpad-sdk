@@ -61,6 +61,54 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
+        public IEnumerator ConcurrentLoginsShareOneRefresh() => UniTask.ToCoroutine(async () =>
+        {
+            _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(-1)), "stored-refresh");
+            Client.Gate = new UniTaskCompletionSource();
+
+            var first = GuestLogin.GetAuthDataAsync();
+            var second = GuestLogin.GetAuthDataAsync();
+            _ = Client.Gate.TrySetResult();
+            var results = await UniTask.WhenAll(first, second);
+
+            Assert.That(Client.RefreshCalls, Is.EqualTo(1));
+            Assert.That(Client.CreateCalls, Is.Zero);
+            Assert.That(results.Item2.JwtToken, Is.EqualTo(results.Item1.JwtToken));
+        });
+
+        [UnityTest]
+        public IEnumerator ConcurrentLoginsWithNothingStoredCreateOneGuest() => UniTask.ToCoroutine(async () =>
+        {
+            Client.Gate = new UniTaskCompletionSource();
+
+            var first = GuestLogin.GetAuthDataAsync();
+            var second = GuestLogin.GetAuthDataAsync();
+            _ = Client.Gate.TrySetResult();
+            var results = await UniTask.WhenAll(first, second);
+
+            Assert.That(Client.CreateCalls, Is.EqualTo(1));
+            Assert.That(results.Item2.JwtToken, Is.EqualTo(results.Item1.JwtToken));
+        });
+
+        [UnityTest]
+        public IEnumerator CancelledCallerDoesNotCancelTheSharedLogin() => UniTask.ToCoroutine(async () =>
+        {
+            Client.Gate = new UniTaskCompletionSource();
+            using var cts = new System.Threading.CancellationTokenSource();
+
+            var cancelled = GuestLogin.GetAuthDataAsync(cts.Token);
+            var other = GuestLogin.GetAuthDataAsync();
+            cts.Cancel();
+            _ = Client.Gate.TrySetResult();
+
+            var authData = await other;
+
+            Assert.That(authData.UserId, Is.EqualTo(UserId));
+            Assert.That(Client.CreateCalls, Is.EqualTo(1));
+            _ = await AsyncAsserts.AssertThrowsAsync<OperationCanceledException>(async () => _ = await cancelled);
+        });
+
+        [UnityTest]
         public IEnumerator TokenWithLessThanFiveMinutesLeftIsRefreshed() => UniTask.ToCoroutine(async () =>
         {
             _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(4)), "stored-refresh");
