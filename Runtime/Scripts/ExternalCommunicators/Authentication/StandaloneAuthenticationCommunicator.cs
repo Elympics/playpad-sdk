@@ -51,6 +51,10 @@ namespace ElympicsPlayPad.ExternalCommunicators.Authentication
             string sdkVersion,
             string lobbyPackageVersion,
             CancellationToken ct = default) =>
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // The first stand-in call at startup: fail here, before the session looks up an auth provider for the lobby launch mode.
+            UniTask.FromException<HandshakeInfo>(new Elympics.ElympicsException(WebGLUnavailableMessage));
+#else
             UniTask.FromResult(new HandshakeInfo(
                 Application.isMobilePlatform,
                 capabilities,
@@ -59,5 +63,6 @@ namespace ElympicsPlayPad.ExternalCommunicators.Authentication
                 features,
                 new UserPrefsInfo(Array.Empty<string>()),
                 LaunchMode.Lobby | LaunchMode.Gameplay));
+#endif
     }
 }
