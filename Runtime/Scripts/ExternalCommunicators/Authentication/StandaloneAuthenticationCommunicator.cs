@@ -17,11 +17,12 @@ namespace ElympicsPlayPad.ExternalCommunicators.Authentication
     /// <see cref="DefaultElympicsLobbyWrapper"/> and starts in lobby mode.
     /// </summary>
     /// <remarks>
-    /// Set it as the authenticator in <see cref="Mock.PlayPadMockConfiguration"/>.
-    /// Mock communicators work in the Editor, and in players only with ELYMPICS_DISABLE_PLAYPAD.
+    /// It is the default authenticator in the Editor and in players with ELYMPICS_DISABLE_PLAYPAD, unless <see cref="Mock.PlayPadMockConfiguration"/> sets another one.
     /// </remarks>
     public class StandaloneAuthenticationCommunicator : CustomStandaloneAuthenticationCommunicatorBase
     {
+        internal const string WebGLUnavailableMessage = "Guest login isn't available in WebGL builds: the PlayPad host page provides the login.";
+
         [SerializeField] private Capabilities capabilities = Capabilities.Guest;
         [SerializeField] private FeatureAccess features = ~FeatureAccess.None;
         [Tooltip("Leave empty to let PlayPad find the closest region.")]
@@ -34,7 +35,7 @@ namespace ElympicsPlayPad.ExternalCommunicators.Authentication
         public override UniTask<AuthData> Authenticate(CancellationToken ct = default) => GuestLogin.GetAuthDataAsync(ct);
 #else
         public override UniTask<AuthData> Authenticate(CancellationToken ct = default) =>
-            throw new NotSupportedException("Standalone authentication needs the PlayPad lobby, which WebGL builds keep only with ELYMPICS_PLAYPAD_KEEP_LOBBY.");
+            UniTask.FromException<AuthData>(new Elympics.ElympicsException(WebGLUnavailableMessage));
 #endif
 
         public override UniTask ChangeRegion(string newRegion, CancellationToken ct = default)

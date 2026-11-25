@@ -55,7 +55,7 @@ namespace ElympicsPlayPad.Wrappers
         internal static UniTask<AuthData> GetAuthDataAsync(CancellationToken ct = default)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
-            return UniTask.FromException<AuthData>(new ElympicsException("Guest login isn't available in WebGL builds: the PlayPad host page provides the login."));
+            return UniTask.FromException<AuthData>(new ElympicsException(ExternalCommunicators.Authentication.StandaloneAuthenticationCommunicator.WebGLUnavailableMessage));
 #else
             return LogInAsync(ct);
 #endif
