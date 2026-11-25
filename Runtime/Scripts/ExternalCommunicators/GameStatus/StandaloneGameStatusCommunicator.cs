@@ -10,7 +10,7 @@ namespace ElympicsPlayPad.ExternalCommunicators.GameStatus
     /// <remarks>Used in the Editor and in players with ELYMPICS_DISABLE_PLAYPAD when no <see cref="PlayPadMockConfiguration"/> provides a game status communicator.</remarks>
     public class StandaloneGameStatusCommunicator : CustomStandaloneGameStatusCommunicatorBase
     {
-        private static readonly PlayStatusInfo PlayableStatus = new()
+        private static PlayStatusInfo PlayableStatus => new()
         {
             PlayStatus = PlayStatus.Play,
             LabelInfo = string.Empty,
