@@ -9,6 +9,7 @@ using ElympicsPlayPad.Auth.Models;
 using ElympicsPlayPad.Tests.Lobby.Common;
 using ElympicsPlayPad.Tests.Lobby.Common.MockSetup;
 using ElympicsPlayPad.Wrappers;
+using ElympicsPlayPad.Wrappers.Connection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -303,6 +304,55 @@ namespace ElympicsPlayPad.Tests
             _ = await GuestLogin.GetAuthDataAsync();
 
             Assert.That(PlayerPrefs.HasKey("Elympics/AuthToken"), Is.False);
+        });
+
+        private static ConnectionData CreateCachedLogin(AuthData cached) => new() { AuthFromCacheData = new CachedAuthData(cached, autoRetryIfExpired: true) };
+
+        [UnityTest]
+        public IEnumerator ExpiredLoginOfTheSavedGuestIsRenewedAfterARestart() => UniTask.ToCoroutine(async () =>
+        {
+            Client.AccessLifetime = TimeSpan.FromMinutes(-1);
+            var expired = await GuestLogin.GetAuthDataAsync();
+            GuestLogin.ResetState();
+            GuestLogin.Client = Client;
+            Client.AccessLifetime = TimeSpan.FromHours(24);
+
+            var result = await new UnauthorizedStrategy().Authorize(CreateCachedLogin(expired));
+
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(result.Value!.UserId, Is.EqualTo(UserId));
+            Assert.That(result.Value.JwtToken, Is.Not.EqualTo(expired.JwtToken));
+            Assert.That(Client.RefreshCalls, Is.EqualTo(1));
+        });
+
+        [UnityTest]
+        public IEnumerator ExpiredLoginOfAnotherUserIsNotRenewedAfterARestart() => UniTask.ToCoroutine(async () =>
+        {
+            _ = await GuestLogin.GetAuthDataAsync();
+            GuestLogin.ResetState();
+            GuestLogin.Client = Client;
+            var otherToken = GuestTokenFactory.CreateAccessToken(Guid.NewGuid(), TimeSpan.FromMinutes(-1));
+            var other = new AuthData(Guid.NewGuid(), otherToken, AuthType.ClientSecret);
+
+            var result = await new UnauthorizedStrategy().Authorize(CreateCachedLogin(other));
+
+            Assert.That(result.IsFailure, Is.True);
+            Assert.That(result.Error, Is.EqualTo("JWT Token has expired."));
+            Assert.That(Client.RefreshCalls, Is.Zero);
+        });
+
+        [UnityTest]
+        public IEnumerator RenewalThatSwitchesToAnotherUserIsRejected() => UniTask.ToCoroutine(async () =>
+        {
+            Client.AccessLifetime = TimeSpan.FromMinutes(-1);
+            var expired = await GuestLogin.GetAuthDataAsync();
+            GuestLogin.ResetState();
+            GuestLogin.Client = new FakeGuestAuthClient(Guid.NewGuid());
+
+            var result = await new UnauthorizedStrategy().Authorize(CreateCachedLogin(expired));
+
+            Assert.That(result.IsFailure, Is.True);
+            Assert.That(result.Error, Is.EqualTo("JWT Token has expired."));
         });
 
         [UnityTest]

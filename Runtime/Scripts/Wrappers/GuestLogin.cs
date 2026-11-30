@@ -49,8 +49,17 @@ namespace ElympicsPlayPad.Wrappers
             InFlightLogins.Clear();
         }
 
-        /// <summary>True if <paramref name="authData"/> holds the JWT this class issued last.</summary>
-        internal static bool HasIssued(AuthData authData) => lastIssuedJwt != null && authData.JwtToken == lastIssuedJwt;
+        /// <summary>True if <paramref name="authData"/> holds the JWT this class issued last, or belongs to the guest saved for the current platform and slot.</summary>
+        internal static bool HasIssued(AuthData authData)
+        {
+            if (lastIssuedJwt != null && authData.JwtToken == lastIssuedJwt)
+                return true;
+#if !UNITY_WEBGL || UNITY_EDITOR
+            return IsSavedGuest(authData.JwtToken);
+#else
+            return false;
+#endif
+        }
 
         internal static UniTask<AuthData> GetAuthDataAsync(CancellationToken ct = default)
         {
@@ -68,7 +77,7 @@ namespace ElympicsPlayPad.Wrappers
 
             var platformUri = new Uri(ElympicsEndpoints.Platform);
             var slot = ResolveSlot();
-            var keyBase = $"{KeyPrefix}{platformUri.Host}:{platformUri.Port}/{slot}/";
+            var keyBase = CreateKeyBase(platformUri, slot);
 
             if (!InFlightLogins.TryGetValue(keyBase, out var login))
             {
@@ -127,6 +136,25 @@ namespace ElympicsPlayPad.Wrappers
             throw created.Error.Failure == GuestAuthFailure.Unavailable
                 ? CreateUnreachableException(platformUri, created.Error.Reason)
                 : new ElympicsException($"Guest login failed: {platformUri.Host} rejected the request. Fix: check Preferences → Elympics / ELYMPICS_PLATFORM.");
+        }
+
+        private static string CreateKeyBase(Uri platformUri, string slot) => $"{KeyPrefix}{platformUri.Host}:{platformUri.Port}/{slot}/";
+
+        private static bool IsSavedGuest(string jwt)
+        {
+            try
+            {
+                var slot = ResolveSlot();
+                var saved = slot == NewSlot ? sessionTokens : LoadTokens(CreateKeyBase(new Uri(ElympicsEndpoints.Platform), slot));
+                if (saved is not { } tokens || tokens.AccessToken.Length == 0)
+                    return false;
+                var userId = JwtTokenUtil.ReadPayload(jwt).nameid;
+                return !string.IsNullOrEmpty(userId) && userId == JwtTokenUtil.ReadPayload(tokens.AccessToken).nameid;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         private static string ResolveSlot()
