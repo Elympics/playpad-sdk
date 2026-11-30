@@ -8,7 +8,7 @@ using ElympicsPlayPad.Auth.Models;
 
 namespace ElympicsPlayPad.Auth
 {
-    /// <summary>Logs in as a guest of the Joyflick demo platform (<c>POST /auth/v2/shadow</c> and <c>/auth/v2/refresh</c>).</summary>
+    /// <summary>Logs in as a guest of the JoyFlick platform (<c>POST /auth/v2/shadow</c> and <c>/auth/v2/refresh</c>).</summary>
     internal class PlatformGuestAuthClient : IGuestAuthClient
     {
         internal static TimeSpan AuthenticationTimeout = TimeSpan.FromSeconds(30);

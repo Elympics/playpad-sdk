@@ -17,7 +17,7 @@ namespace ElympicsPlayPad.ExternalCommunicators.Authentication
     /// <see cref="DefaultElympicsLobbyWrapper"/> and starts in lobby mode.
     /// </summary>
     /// <remarks>
-    /// It is the default authenticator in the Editor and in players with ELYMPICS_DISABLE_PLAYPAD, unless <see cref="Mock.PlayPadMockConfiguration"/> sets another one.
+    /// It is the default authenticator in the Editor and in players with ELYMPICS_DISABLE_PLAYPAD, unless <see cref="PlayPadMockConfiguration"/> sets another one.
     /// </remarks>
     public class StandaloneAuthenticationCommunicator : CustomStandaloneAuthenticationCommunicatorBase
     {

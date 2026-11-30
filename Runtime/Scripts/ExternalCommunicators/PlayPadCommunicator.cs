@@ -61,7 +61,7 @@ namespace ElympicsPlayPad.ExternalCommunicators
         private WebGLExternalSentryCommunicator? _sentry;
         private IHeartbeatCommunicator? _heartbeat;
 
-        /// <summary>False in editor and local builds that are not run through PlayPad website.</summary>
+        /// <summary>True in the Editor and in players built with ELYMPICS_DISABLE_PLAYPAD, which have no PlayPad host page.</summary>
         private static bool CanMockPlayPad =>
 #if UNITY_EDITOR || ELYMPICS_DISABLE_PLAYPAD
             true;
