@@ -250,6 +250,23 @@ namespace ElympicsPlayPad.Tests.Lobby
         });
 
         [UnityTest]
+        public IEnumerator ReconnectKeepsTheCurrentTokenWhenThePlatformIsUnavailable() => UniTask.ToCoroutine(async () =>
+        {
+            _auth.AccessLifetime = TimeSpan.FromSeconds(30);
+            await Connect();
+            var before = _sut.AuthData!;
+            _auth.RefreshFailure = GuestAuthFailure.Unavailable;
+            _sut.WebSocketSession.Disconnect(DisconnectionReason.Timeout);
+
+            await _sut.ReconnectIfPossible(new DisconnectionData(DisconnectionReason.Timeout));
+
+            Assert.That(_sut.State, Is.EqualTo(ElympicsState.Connected));
+            Assert.That(_sut.AuthData, Is.SameAs(before));
+            Assert.That(_auth.RefreshCalls, Is.EqualTo(1));
+            Assert.That(_lost, Is.Empty);
+        });
+
+        [UnityTest]
         public IEnumerator ReconnectFailsWhenRenewalYieldsAnotherUser() => UniTask.ToCoroutine(async () =>
         {
             _auth.AccessLifetime = TimeSpan.FromSeconds(30);

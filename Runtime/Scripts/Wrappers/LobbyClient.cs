@@ -281,12 +281,24 @@ namespace ElympicsPlayPad.Wrappers
                 if (JwtTokenUtil.GetTimeLeft(current.JwtToken) >= GuestRenewalMargin)
                     return;
             }
-            catch (Exception)
+            catch (Exception e)
             {
+                _logger.WithMethodName().LogWarning($"Guest token renewal skipped: the token can't be read ({e.GetType().Name}).");
                 return;
             }
 
-            var renewed = await GuestLogin.GetAuthDataAsync();
+            AuthData renewed;
+            try
+            {
+                renewed = await GuestLogin.GetAuthDataAsync();
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                // The lobby decides whether the current token still works, as it did before the renewal existed.
+                _logger.WithMethodName().LogWarning($"Guest token renewal failed, reconnecting with the current token: {e.Message}");
+                return;
+            }
+
             if (renewed.UserId != current.UserId)
                 throw new ElympicsException("JWT token has expired and the saved guest is a different user; sign in again.");
             AuthData = renewed;
