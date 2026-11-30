@@ -206,9 +206,8 @@ namespace ElympicsPlayPad.Rooms
 
             if (matchFoundSuccessfully)
             {
-                var tcpUdpAddress = roomState.MatchmakingData?.MatchData?.MatchDetails?.TcpUdpServerAddress;
                 var webRtcAddress = roomState.MatchmakingData?.MatchData?.MatchDetails?.WebServerAddress;
-                ElympicsLogger.State.SetGameServerAddress(tcpUdpAddress, webRtcAddress);
+                ElympicsLogger.State.SetGameServerAddress(webRtcAddress);
                 logger.LogInfo("Matchmaking completed successfully.");
                 PlayAvailableMatchIfApplicable(roomId);
             }

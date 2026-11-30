@@ -102,7 +102,7 @@ namespace ElympicsPlayPad.ExternalCommunicators
                     throw new ArgumentNullException(nameof(sessionManager), $"Couldn't find {nameof(sessionManager)} component on gameObject {gameObject.name}");
 
                 var launcher = ElympicsMatchLauncher.Instance;
-                _communicatorInternal = new PlayPadCommunicatorInternal(gameConfig!.GameId, gameConfig.UseWeb, launcher);
+                _communicatorInternal = new PlayPadCommunicatorInternal(gameConfig!.GameId, launcher);
 
                 var authFactory = new AuthFactory();
 #if UNITY_EDITOR || !UNITY_WEBGL || ELYMPICS_PLAYPAD_KEEP_LOBBY

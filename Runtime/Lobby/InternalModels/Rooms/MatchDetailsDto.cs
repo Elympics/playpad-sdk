@@ -10,7 +10,8 @@ namespace ElympicsPlayPad.Lobby.InternalModels.Rooms
     [MessagePackObject]
     public record MatchDetailsDto(
         [property: Key(0)] IReadOnlyList<Guid> MatchedPlayersId,
-        [property: Key(1)] string TcpUdpServerAddress,
+        // The server still sends the removed TCP/UDP address at key 1.
+        [property: Key(1)] string? Unused,
         [property: Key(2)] string WebServerAddress,
         [property: Key(3)] string UserSecret,
         [property: Key(4)] byte[] GameEngineData,
@@ -23,7 +24,6 @@ namespace ElympicsPlayPad.Lobby.InternalModels.Rooms
             if (ReferenceEquals(this, other))
                 return true;
             return MatchedPlayersId.SequenceEqualNullable(other.MatchedPlayersId)
-                && TcpUdpServerAddress == other.TcpUdpServerAddress
                 && WebServerAddress == other.WebServerAddress
                 && UserSecret == other.UserSecret
                 && GameEngineData.SequenceEqualNullable(other.GameEngineData)
@@ -32,7 +32,6 @@ namespace ElympicsPlayPad.Lobby.InternalModels.Rooms
 
         // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
         public override string ToString() => $"{nameof(MatchedPlayersId)}:{Environment.NewLine}\t{string.Join(Environment.NewLine + "\t", MatchedPlayersId ?? new List<Guid>())}{Environment.NewLine}"
-            + $"{nameof(TcpUdpServerAddress)}:{TcpUdpServerAddress}{Environment.NewLine}"
             + $"{nameof(WebServerAddress)}:{WebServerAddress}{Environment.NewLine}"
             + $"{nameof(GameEngineData)}:{GameEngineData?.Length}{Environment.NewLine}"
             + $"{nameof(MatchmakerData)}:{MatchmakerData?.Length}{Environment.NewLine}";
@@ -41,7 +40,6 @@ namespace ElympicsPlayPad.Lobby.InternalModels.Rooms
         {
             var hashCode = new HashCode();
             hashCode.Add(MatchedPlayersId.Count);
-            hashCode.Add(TcpUdpServerAddress);
             hashCode.Add(WebServerAddress);
             hashCode.Add(UserSecret);
             hashCode.Add(GameEngineData.Length);

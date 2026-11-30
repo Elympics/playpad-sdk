@@ -64,7 +64,6 @@ namespace ElympicsPlayPad.Tests.Lobby
 
             _game = ScriptableObject.CreateInstance<ElympicsGameConfig>();
             _game.gameId = Guid.NewGuid().ToString();
-            JsonUtility.FromJsonOverwrite("{\"useWeb\":true}", _game);
             _guestScope = new GuestLoginTestScope(UserId, GuestLogin.NewSlot);
             _auth = _guestScope.Client;
             var regions = Substitute.For<IAvailableRegionRetriever>();
@@ -113,7 +112,7 @@ namespace ElympicsPlayPad.Tests.Lobby
         private void SetLauncherIdle() => _launcher.StateChanged += Raise.Event<Action<MatchLauncherState>>(MatchLauncherState.Idle);
 
         private static RoomMatchData Match() => new(MatchId,
-            new MatchDetails(new[] { UserId }, "1.2.3.4:5678", "https://gs.example/match", "user-secret", Array.Empty<byte>(), Array.Empty<float>()),
+            new MatchDetails(new[] { UserId }, "https://gs.example/match", "user-secret", Array.Empty<byte>(), Array.Empty<float>()),
             "queue",
             Region);
 

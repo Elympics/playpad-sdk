@@ -23,7 +23,6 @@ namespace ElympicsPlayPad.Wrappers
     internal sealed record FoundMatch(
         Guid MatchId,
         IReadOnlyList<Guid> MatchedPlayers,
-        string TcpUdpServerAddress,
         string WebServerAddress,
         string UserSecret,
         IReadOnlyList<byte> GameEngineData,
@@ -36,8 +35,7 @@ namespace ElympicsPlayPad.Wrappers
     internal static class MatchLaunching
     {
         /// <summary>A match without game server addresses is a single-player match.</summary>
-        /// <param name="useWeb">Usually <see cref="ElympicsGameConfig.UseWeb"/>: picks the WebRTC or the TCP/UDP game server address.</param>
-        public static async UniTask<ElympicsLaunchResult> LaunchAsync(ElympicsMatchLauncher launcher, string gameId, bool useWeb, FoundMatch match, Guid userId,
+        public static async UniTask<ElympicsLaunchResult> LaunchAsync(ElympicsMatchLauncher launcher, string gameId, FoundMatch match, Guid userId,
             CancellationToken ct = default)
         {
             // Recording the match below would overwrite the logger state of the one the launcher is still running.
@@ -45,14 +43,13 @@ namespace ElympicsPlayPad.Wrappers
                 return ElympicsLaunchResult.Failed(string.Empty, ElympicsLaunchErrorCode.Busy, $"A match is already {launcher.State}.");
 
             ElympicsLogger.State.SetQueue(match.QueueName);
-            ElympicsLogger.State.SetGameServerAddress(match.TcpUdpServerAddress, match.WebServerAddress);
+            ElympicsLogger.State.SetGameServerAddress(match.WebServerAddress);
 
-            if (string.IsNullOrEmpty(match.WebServerAddress) && string.IsNullOrEmpty(match.TcpUdpServerAddress))
+            if (string.IsNullOrEmpty(match.WebServerAddress))
                 return await launcher.LaunchSinglePlayerAsync(gameId,
                     new SinglePlayerLaunchData(match.MatchId, userId, match.QueueName, match.RegionName, match.GameEngineData, match.MatchmakerData), ct: ct);
 
-            var useTcpUdp = !useWeb;
-            var data = new OnlineLaunchData(useTcpUdp ? match.TcpUdpServerAddress : match.WebServerAddress, useTcpUdp, match.MatchId, match.UserSecret, userId,
+            var data = new OnlineLaunchData(match.WebServerAddress, match.MatchId, match.UserSecret, userId,
                 match.MatchedPlayers, match.RegionName, match.GameEngineData, match.MatchmakerData, match.JoinToken)
             {
                 IceServers = match.IceServers,

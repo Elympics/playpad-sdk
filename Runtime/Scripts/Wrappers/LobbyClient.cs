@@ -479,9 +479,9 @@ namespace ElympicsPlayPad.Wrappers
                 throw new InvalidOperationException($"The match launcher is {_launcher.State}, so the match found in the room cannot be played.");
             _logger.WithMethodName().LogInfo("Play match.");
             var details = matchData.MatchDetails;
-            var match = new FoundMatch(matchData.MatchId, details.MatchedPlayersId, details.TcpUdpServerAddress, details.WebServerAddress, details.UserSecret,
+            var match = new FoundMatch(matchData.MatchId, details.MatchedPlayersId, details.WebServerAddress, details.UserSecret,
                 details.GameEngineData, details.MatchmakerData, matchData.QueueName, matchData.RegionName);
-            BeginLaunch(LaunchKind.Match, ct => MatchLaunching.LaunchAsync(_launcher, _gameConfig.GameId, _gameConfig.UseWeb, match, AuthData!.UserId, ct));
+            BeginLaunch(LaunchKind.Match, ct => MatchLaunching.LaunchAsync(_launcher, _gameConfig.GameId, match, AuthData!.UserId, ct));
         }
 
         #endregion

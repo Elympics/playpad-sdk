@@ -1749,7 +1749,7 @@ namespace ElympicsPlayPad.Serialization.Formatters.ElympicsPlayPad.Lobby.Interna
             global::MessagePack.IFormatterResolver formatterResolver = options.Resolver;
             writer.WriteArrayHeader(6);
             global::MessagePack.FormatterResolverExtensions.GetFormatterWithVerify<global::System.Collections.Generic.IReadOnlyList<global::System.Guid>>(formatterResolver).Serialize(ref writer, value.MatchedPlayersId, options);
-            global::MessagePack.FormatterResolverExtensions.GetFormatterWithVerify<string>(formatterResolver).Serialize(ref writer, value.TcpUdpServerAddress, options);
+            global::MessagePack.FormatterResolverExtensions.GetFormatterWithVerify<string>(formatterResolver).Serialize(ref writer, value.Unused, options);
             global::MessagePack.FormatterResolverExtensions.GetFormatterWithVerify<string>(formatterResolver).Serialize(ref writer, value.WebServerAddress, options);
             global::MessagePack.FormatterResolverExtensions.GetFormatterWithVerify<string>(formatterResolver).Serialize(ref writer, value.UserSecret, options);
             writer.Write(value.GameEngineData);
@@ -1767,7 +1767,7 @@ namespace ElympicsPlayPad.Serialization.Formatters.ElympicsPlayPad.Lobby.Interna
             global::MessagePack.IFormatterResolver formatterResolver = options.Resolver;
             var length = reader.ReadArrayHeader();
             var __MatchedPlayersId__ = default(global::System.Collections.Generic.IReadOnlyList<global::System.Guid>);
-            var __TcpUdpServerAddress__ = default(string);
+            var __Unused__ = default(string);
             var __WebServerAddress__ = default(string);
             var __UserSecret__ = default(string);
             var __GameEngineData__ = default(byte[]);
@@ -1781,7 +1781,7 @@ namespace ElympicsPlayPad.Serialization.Formatters.ElympicsPlayPad.Lobby.Interna
                         __MatchedPlayersId__ = global::MessagePack.FormatterResolverExtensions.GetFormatterWithVerify<global::System.Collections.Generic.IReadOnlyList<global::System.Guid>>(formatterResolver).Deserialize(ref reader, options);
                         break;
                     case 1:
-                        __TcpUdpServerAddress__ = global::MessagePack.FormatterResolverExtensions.GetFormatterWithVerify<string>(formatterResolver).Deserialize(ref reader, options);
+                        __Unused__ = global::MessagePack.FormatterResolverExtensions.GetFormatterWithVerify<string>(formatterResolver).Deserialize(ref reader, options);
                         break;
                     case 2:
                         __WebServerAddress__ = global::MessagePack.FormatterResolverExtensions.GetFormatterWithVerify<string>(formatterResolver).Deserialize(ref reader, options);
@@ -1801,7 +1801,7 @@ namespace ElympicsPlayPad.Serialization.Formatters.ElympicsPlayPad.Lobby.Interna
                 }
             }
 
-            var ____result = new global::ElympicsPlayPad.Lobby.InternalModels.Rooms.MatchDetailsDto(__MatchedPlayersId__, __TcpUdpServerAddress__, __WebServerAddress__, __UserSecret__, __GameEngineData__, __MatchmakerData__);
+            var ____result = new global::ElympicsPlayPad.Lobby.InternalModels.Rooms.MatchDetailsDto(__MatchedPlayersId__, __Unused__, __WebServerAddress__, __UserSecret__, __GameEngineData__, __MatchmakerData__);
             reader.Depth--;
             return ____result;
         }
