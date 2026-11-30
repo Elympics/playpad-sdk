@@ -117,7 +117,7 @@ namespace ElympicsPlayPad.Wrappers
                     if (refreshed.IsSuccess)
                         return SaveAndCreateAuthData(refreshed.Value, keyBase, isSaved);
                     if (refreshed.Error.Failure == GuestAuthFailure.Unavailable)
-                        throw CreateUnreachableException(platformUri);
+                        throw CreateUnreachableException(platformUri, refreshed.Error.Reason);
                 }
             }
 
@@ -125,7 +125,7 @@ namespace ElympicsPlayPad.Wrappers
             if (created.IsSuccess)
                 return SaveAndCreateAuthData(created.Value, keyBase, isSaved);
             throw created.Error.Failure == GuestAuthFailure.Unavailable
-                ? CreateUnreachableException(platformUri)
+                ? CreateUnreachableException(platformUri, created.Error.Reason)
                 : new ElympicsException($"Guest login failed: {platformUri.Host} rejected the request. Fix: check Preferences → Elympics / ELYMPICS_PLATFORM.");
         }
 
@@ -203,8 +203,8 @@ namespace ElympicsPlayPad.Wrappers
             return new AuthData(userId, accessToken, authType);
         }
 
-        private static ElympicsException CreateUnreachableException(Uri platformUri) =>
-            new($"Guest login failed: {platformUri.Host} unreachable. Fix: check the network or Preferences → Elympics / ELYMPICS_PLATFORM.");
+        private static ElympicsException CreateUnreachableException(Uri platformUri, string reason) =>
+            new($"Guest login failed: {platformUri.Host} unreachable or failed ({reason}). Fix: check the network or Preferences → Elympics / ELYMPICS_PLATFORM.");
 
         private static void DeleteLegacyKeys()
         {

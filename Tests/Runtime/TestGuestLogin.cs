@@ -199,7 +199,7 @@ namespace ElympicsPlayPad.Tests
             var exception = await AssertLoginThrowsAsync();
 
             Assert.That(exception.Message, Is.EqualTo(
-                "Guest login failed: platform-a.test unreachable. Fix: check the network or Preferences → Elympics / ELYMPICS_PLATFORM."));
+                "Guest login failed: platform-a.test unreachable or failed (Unavailable). Fix: check the network or Preferences → Elympics / ELYMPICS_PLATFORM."));
             Assert.That(Client.CreateCalls, Is.Zero);
             Assert.That(PlayerPrefs.GetString(_scope.GetAccessTokenKey()), Is.EqualTo(expired));
             Assert.That(PlayerPrefs.GetString(_scope.GetRefreshTokenKey()), Is.EqualTo("stored-refresh"));
