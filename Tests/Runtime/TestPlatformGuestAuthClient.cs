@@ -83,6 +83,9 @@ namespace ElympicsPlayPad.Tests
         [TestCase("401 - Unauthorized", false, true)]
         [TestCase("403 - Forbidden", false, false)]
         [TestCase("400 - Bad Request", false, false)]
+        [TestCase("+400 - Bad Request", true, false)]
+        [TestCase("-400 - Bad Request", true, false)]
+        [TestCase("4 00 - Bad Request", true, false)]
         public void FailureIsClassifiedByStatusAndRequest(string message, bool isRefresh, bool expectedRejected) =>
             Assert.That(PlatformGuestAuthClient.ClassifyFailure(message, isRefresh), Is.EqualTo(expectedRejected ? GuestAuthFailure.Rejected : GuestAuthFailure.Unavailable));
 
@@ -106,6 +109,16 @@ namespace ElympicsPlayPad.Tests
 
             Assert.That(result.Error.Failure, Is.EqualTo(GuestAuthFailure.Unavailable));
             Assert.That(result.Error.Reason, Is.EqualTo("HTTP 500."));
+        });
+
+        [UnityTest]
+        public IEnumerator NonNumericStatusGivesAGenericReason() => UniTask.ToCoroutine(async () =>
+        {
+            _web.Error = new ElympicsException("+400 - body-with-secret");
+
+            var result = await _sut.CreateGuestAsync();
+
+            Assert.That(result.Error.Reason, Is.EqualTo("Request failed."));
         });
 
         [UnityTest]

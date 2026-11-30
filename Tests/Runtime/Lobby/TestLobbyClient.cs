@@ -232,6 +232,55 @@ namespace ElympicsPlayPad.Tests.Lobby
         });
 
         [UnityTest]
+        public IEnumerator ReconnectRenewsAGuestTokenAboutToExpire() => UniTask.ToCoroutine(async () =>
+        {
+            _auth.AccessLifetime = TimeSpan.FromSeconds(30);
+            await Connect();
+            var before = _sut.AuthData!;
+            _auth.AccessLifetime = TimeSpan.FromHours(24);
+            _sut.WebSocketSession.Disconnect(DisconnectionReason.Timeout);
+
+            await _sut.ReconnectIfPossible(new DisconnectionData(DisconnectionReason.Timeout));
+
+            Assert.That(_sut.State, Is.EqualTo(ElympicsState.Connected));
+            Assert.That(_sut.AuthData!.UserId, Is.EqualTo(before.UserId));
+            Assert.That(_sut.AuthData.JwtToken, Is.Not.EqualTo(before.JwtToken));
+            Assert.That(_auth.RefreshCalls, Is.EqualTo(1));
+            Assert.That(_lost, Is.Empty);
+        });
+
+        [UnityTest]
+        public IEnumerator ReconnectFailsWhenRenewalYieldsAnotherUser() => UniTask.ToCoroutine(async () =>
+        {
+            _auth.AccessLifetime = TimeSpan.FromSeconds(30);
+            await Connect();
+            GuestLogin.Client = new FakeGuestAuthClient(Guid.NewGuid());
+            LogAssert.ignoreFailingMessages = true;
+            _sut.WebSocketSession.Disconnect(DisconnectionReason.Timeout);
+
+            await _sut.ReconnectIfPossible(new DisconnectionData(DisconnectionReason.Timeout));
+
+            Assert.That(_sut.State, Is.EqualTo(ElympicsState.Disconnected));
+            Assert.That(_sut.AuthData, Is.Null);
+            Assert.That(_lost, Has.Count.EqualTo(1));
+        });
+
+        [UnityTest]
+        public IEnumerator ReconnectDoesNotRenewATokenGuestLoginDidNotIssue() => UniTask.ToCoroutine(async () =>
+        {
+            var foreign = new AuthData(UserId, GuestTokenFactory.CreateAccessToken(UserId, TimeSpan.FromSeconds(30)), AuthType.ClientSecret);
+            await _sut.ConnectToElympicsAsync(new ConnectionData { Region = new RegionData(Region), AuthFromCacheData = new CachedAuthData(foreign, false) });
+            _sut.WebSocketSession.Disconnect(DisconnectionReason.Timeout);
+
+            await _sut.ReconnectIfPossible(new DisconnectionData(DisconnectionReason.Timeout));
+
+            Assert.That(_sut.State, Is.EqualTo(ElympicsState.Connected));
+            Assert.That(_sut.AuthData, Is.SameAs(foreign));
+            Assert.That(_auth.CreateCalls, Is.Zero);
+            Assert.That(_auth.RefreshCalls, Is.Zero);
+        });
+
+        [UnityTest]
         public IEnumerator OtherDisconnectionsAreReportedAsLost() => UniTask.ToCoroutine(async () =>
         {
             await Connect();

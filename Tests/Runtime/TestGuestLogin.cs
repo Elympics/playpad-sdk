@@ -241,6 +241,17 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
+        public IEnumerator MalformedTokenThrowsTheInvalidClaimErrorAndSavesNothing() => UniTask.ToCoroutine(async () =>
+        {
+            Client.AccessTokenOverride = "not-a-jwt";
+
+            var exception = await AssertLoginThrowsAsync();
+
+            StringAssert.Contains("Guest login failed: the access token has no valid nameid claim. Fix:", exception.Message);
+            Assert.That(PlayerPrefs.HasKey(_scope.GetAccessTokenKey()), Is.False);
+        });
+
+        [UnityTest]
         public IEnumerator TokenWithoutUserIdThrowsAndSavesNothing() => UniTask.ToCoroutine(async () =>
         {
             Client.IncludeUserId = false;
@@ -363,11 +374,11 @@ namespace ElympicsPlayPad.Tests
             var result = await new UnauthorizedStrategy().Authorize(CreateCachedLogin(expired));
 
             Assert.That(result.IsFailure, Is.True);
-            Assert.That(result.Error, Is.EqualTo("JWT Token has expired."));
+            Assert.That(result.Error, Is.EqualTo("JWT token has expired and the saved guest is a different user; sign in again."));
         });
 
         [UnityTest]
-        public IEnumerator HasIssuedRecognizesOnlyTheLastIssuedToken() => UniTask.ToCoroutine(async () =>
+        public IEnumerator HasIssuedRecognizesTheLastIssuedAndSavedGuestTokens() => UniTask.ToCoroutine(async () =>
         {
             var foreign = new AuthData(UserId, GuestTokenFactory.NonExpiringToken, AuthType.ClientSecret);
             Assert.That(GuestLogin.HasIssued(foreign), Is.False);
@@ -376,6 +387,12 @@ namespace ElympicsPlayPad.Tests
 
             Assert.That(GuestLogin.HasIssued(issued), Is.True);
             Assert.That(GuestLogin.HasIssued(foreign), Is.False);
+
+            var sameUser = new AuthData(issued.UserId, GuestTokenFactory.CreateAccessToken(issued.UserId, TimeSpan.FromHours(1), issuedAt: 99), AuthType.ClientSecret);
+            var otherUserId = Guid.NewGuid();
+            var otherUser = new AuthData(otherUserId, GuestTokenFactory.CreateAccessToken(otherUserId, TimeSpan.FromHours(1), issuedAt: 99), AuthType.ClientSecret);
+            Assert.That(GuestLogin.HasIssued(sameUser), Is.True);
+            Assert.That(GuestLogin.HasIssued(otherUser), Is.False);
         });
     }
 }

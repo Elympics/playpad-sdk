@@ -44,6 +44,7 @@ namespace ElympicsPlayPad.Tests.Lobby.Common.MockSetup
         public TimeSpan AccessLifetime { get; set; } = TimeSpan.FromHours(24);
         public string AuthTypeClaim { get; set; } = "client-secret";
         public bool IncludeUserId { get; set; } = true;
+        public string? AccessTokenOverride { get; set; }
         public GuestAuthFailure? CreateFailure { get; set; }
         public GuestAuthFailure? RefreshFailure { get; set; }
         public int CreateCalls { get; private set; }
@@ -75,7 +76,7 @@ namespace ElympicsPlayPad.Tests.Lobby.Common.MockSetup
         {
             if (failure is { } kind)
                 return Result<GuestTokens, GuestAuthError>.Failure(new GuestAuthError(kind, kind.ToString()));
-            return Result<GuestTokens, GuestAuthError>.Success(new GuestTokens(CreateAccessToken(AccessLifetime), $"refresh-{refreshTokenKind}-{_issuedCount}"));
+            return Result<GuestTokens, GuestAuthError>.Success(new GuestTokens(AccessTokenOverride ?? CreateAccessToken(AccessLifetime), $"refresh-{refreshTokenKind}-{_issuedCount}"));
         }
     }
 

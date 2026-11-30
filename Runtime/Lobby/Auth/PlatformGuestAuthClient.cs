@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Threading;
 using Elympics;
 using Elympics.Cysharp.Threading.Tasks;
@@ -56,8 +57,7 @@ namespace ElympicsPlayPad.Auth
         // refuses with any other 4xx but 408 and 429 is as good as gone.
         internal static GuestAuthFailure ClassifyFailure(string message, bool isRefresh)
         {
-            var end = message.IndexOf(' ');
-            if (end <= 0 || !int.TryParse(message[..end], out var status))
+            if (!TryParseStatus(message, out var status))
                 return GuestAuthFailure.Unavailable;
             var isRejected = isRefresh ? status is >= 400 and < 500 and not 408 and not 429 : status == 401;
             return isRejected ? GuestAuthFailure.Rejected : GuestAuthFailure.Unavailable;
@@ -66,9 +66,14 @@ namespace ElympicsPlayPad.Auth
         // A failure message may carry the response body, so only its status prefix is kept.
         private static string DescribeFailure(Exception error)
         {
-            var message = error.Message;
+            return TryParseStatus(error.Message, out var status) ? $"HTTP {status}." : "Request failed.";
+        }
+
+        private static bool TryParseStatus(string message, out int status)
+        {
             var end = message.IndexOf(' ');
-            return end is > 0 and <= 4 ? $"HTTP {message[..end]}." : "Request failed.";
+            status = 0;
+            return end > 0 && int.TryParse(message.AsSpan(0, end), NumberStyles.None, CultureInfo.InvariantCulture, out status);
         }
 
         private static Result<GuestTokens, GuestAuthError> Fail(GuestAuthFailure failure, string reason) =>

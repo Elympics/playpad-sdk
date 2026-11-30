@@ -28,7 +28,7 @@ namespace ElympicsPlayPad.Wrappers.Connection
                 {
                     var renewed = await AuthenticateWithAsync(cachedData.AuthType);
                     if (renewed.IsSuccess && renewed.Value is { } renewedData && renewedData.UserId != cachedData.UserId)
-                        return Result<AuthData?, string>.Failure("JWT Token has expired.");
+                        return Result<AuthData?, string>.Failure("JWT token has expired and the saved guest is a different user; sign in again.");
                     return renewed;
                 }
 

@@ -13,6 +13,7 @@ using Elympics.Cysharp.Threading.Tasks;
 using Elympics.Models.Authentication;
 using Elympics.SnapshotAnalysis.Retrievers;
 using Elympics.Util;
+using ElympicsPlayPad.Auth;
 using ElympicsPlayPad.Auth.Models;
 using ElympicsPlayPad.Lobby;
 using ElympicsPlayPad.Lobby.InternalModels;
@@ -52,6 +53,8 @@ namespace ElympicsPlayPad.Wrappers
 
         public WebSocketSession WebSocketSession { get; }
         public IRoomsManager RoomsManager { get; }
+
+        private static readonly TimeSpan GuestRenewalMargin = TimeSpan.FromSeconds(60);
 
         private enum LaunchKind
         {
@@ -238,6 +241,7 @@ namespace ElympicsPlayPad.Wrappers
             {
                 logger.LogInfo("Trying to reconnect.");
                 CheckConnectionDataOrThrow(reconnectionData);
+                await RenewExpiringGuestAsync();
                 await Authorize(reconnectionData);
                 var gameData = await ConnectToLobby(reconnectionData);
                 if (gameData is not null)
@@ -266,6 +270,26 @@ namespace ElympicsPlayPad.Wrappers
             if (data.AuthFromCacheData is null && data.AuthType is null && data.Region == null)
                 // ReSharper disable once NotResolvedInText
                 throw new ArgumentNullException(nameof(data), "All data parameters are null");
+        }
+
+        private async UniTask RenewExpiringGuestAsync()
+        {
+            if (AuthData is not { } current || !GuestLogin.HasIssued(current))
+                return;
+            try
+            {
+                if (JwtTokenUtil.GetTimeLeft(current.JwtToken) >= GuestRenewalMargin)
+                    return;
+            }
+            catch (Exception)
+            {
+                return;
+            }
+
+            var renewed = await GuestLogin.GetAuthDataAsync();
+            if (renewed.UserId != current.UserId)
+                throw new ElympicsException("JWT token has expired and the saved guest is a different user; sign in again.");
+            AuthData = renewed;
         }
 
         private async UniTask Authorize(ConnectionData data)

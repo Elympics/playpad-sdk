@@ -231,7 +231,7 @@ namespace ElympicsPlayPad.Wrappers
             {
                 userId = new Guid(JwtTokenUtil.ReadPayload(accessToken).nameid);
             }
-            catch (Exception e) when (e is ArgumentNullException or FormatException or ArgumentOutOfRangeException)
+            catch (Exception e)
             {
                 throw CreateInvalidClaimException("nameid", e);
             }
@@ -241,7 +241,7 @@ namespace ElympicsPlayPad.Wrappers
             {
                 authType = AuthTypeRawUtility.ConvertToAuthType(accessToken.ExtractUnityPayloadFromJwt().authType!);
             }
-            catch (Exception e) when (e is ArgumentNullException or FormatException or ArgumentOutOfRangeException)
+            catch (Exception e)
             {
                 throw CreateInvalidClaimException("auth-type", e);
             }
