@@ -172,6 +172,7 @@ namespace ElympicsPlayPad.Wrappers
 
         private static AuthData SaveAndCreateAuthData(GuestTokens tokens, string keyBase, bool isSaved)
         {
+            var authData = CreateAuthData(tokens.AccessToken);
             if (isSaved)
             {
                 PlayerPrefs.SetString(keyBase + AccessTokenKeySuffix, tokens.AccessToken);
@@ -180,7 +181,7 @@ namespace ElympicsPlayPad.Wrappers
             }
             else
                 sessionTokens = tokens;
-            return CreateAuthData(tokens.AccessToken);
+            return authData;
         }
 
         private static bool HasEnoughLifetime(string accessToken)
@@ -197,11 +198,32 @@ namespace ElympicsPlayPad.Wrappers
 
         private static AuthData CreateAuthData(string accessToken)
         {
-            var userId = new Guid(JwtTokenUtil.ReadPayload(accessToken).nameid);
-            var authType = AuthTypeRawUtility.ConvertToAuthType(accessToken.ExtractUnityPayloadFromJwt().authType!);
+            Guid userId;
+            try
+            {
+                userId = new Guid(JwtTokenUtil.ReadPayload(accessToken).nameid);
+            }
+            catch (Exception e) when (e is ArgumentNullException or FormatException or ArgumentOutOfRangeException)
+            {
+                throw CreateInvalidClaimException("nameid", e);
+            }
+
+            AuthType authType;
+            try
+            {
+                authType = AuthTypeRawUtility.ConvertToAuthType(accessToken.ExtractUnityPayloadFromJwt().authType!);
+            }
+            catch (Exception e) when (e is ArgumentNullException or FormatException or ArgumentOutOfRangeException)
+            {
+                throw CreateInvalidClaimException("auth-type", e);
+            }
+
             lastIssuedJwt = accessToken;
             return new AuthData(userId, accessToken, authType);
         }
+
+        private static ElympicsException CreateInvalidClaimException(string claim, Exception inner) =>
+            new($"Guest login failed: the access token has no valid {claim} claim. Fix: check that ELYMPICS_PLATFORM points at the JoyFlick platform API.", inner);
 
         private static ElympicsException CreateUnreachableException(Uri platformUri, string reason) =>
             new($"Guest login failed: {platformUri.Host} unreachable or failed ({reason}). Fix: check the network or Preferences → Elympics / ELYMPICS_PLATFORM.");

@@ -22,10 +22,11 @@ namespace ElympicsPlayPad.Tests.Lobby.Common.MockSetup
         /// <summary>A none-alg token with exp set to 1970.</summary>
         public const string ExpiredToken = "eyJhbGciOiJub25lIn0.eyJleHAiOjF9.";
 
-        public static string CreateAccessToken(Guid userId, TimeSpan lifetime, long issuedAt = 0, string authType = "client-secret")
+        public static string CreateAccessToken(Guid userId, TimeSpan lifetime, long issuedAt = 0, string authType = "client-secret", bool includeUserId = true)
         {
             var expiresAt = DateTimeOffset.UtcNow.Add(lifetime).ToUnixTimeSeconds();
-            var payload = $"{{\"nameid\":\"{userId}\",\"auth-type\":\"{authType}\",\"aud\":\"lobby\",\"iat\":{issuedAt},\"exp\":{expiresAt}}}";
+            var nameId = includeUserId ? $"\"nameid\":\"{userId}\"," : string.Empty;
+            var payload = $"{{{nameId}\"auth-type\":\"{authType}\",\"aud\":\"lobby\",\"iat\":{issuedAt},\"exp\":{expiresAt}}}";
             return $"{EncodeBase64Url("{\"alg\":\"none\"}")}.{EncodeBase64Url(payload)}.";
         }
 
@@ -41,6 +42,8 @@ namespace ElympicsPlayPad.Tests.Lobby.Common.MockSetup
 
         public Guid UserId { get; }
         public TimeSpan AccessLifetime { get; set; } = TimeSpan.FromHours(24);
+        public string AuthTypeClaim { get; set; } = "client-secret";
+        public bool IncludeUserId { get; set; } = true;
         public GuestAuthFailure? CreateFailure { get; set; }
         public GuestAuthFailure? RefreshFailure { get; set; }
         public int CreateCalls { get; private set; }
@@ -66,7 +69,7 @@ namespace ElympicsPlayPad.Tests.Lobby.Common.MockSetup
             return CreateResult(RefreshFailure, "rotated");
         }
 
-        public string CreateAccessToken(TimeSpan lifetime) => GuestTokenFactory.CreateAccessToken(UserId, lifetime, ++_issuedCount);
+        public string CreateAccessToken(TimeSpan lifetime) => GuestTokenFactory.CreateAccessToken(UserId, lifetime, ++_issuedCount, AuthTypeClaim, IncludeUserId);
 
         private Result<GuestTokens, GuestAuthError> CreateResult(GuestAuthFailure? failure, string refreshTokenKind)
         {

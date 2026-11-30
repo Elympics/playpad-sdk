@@ -217,6 +217,30 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
+        public IEnumerator TokenWithUnexpectedAuthTypeThrowsAndSavesNothing() => UniTask.ToCoroutine(async () =>
+        {
+            Client.AuthTypeClaim = "guest";
+
+            var exception = await AssertLoginThrowsAsync();
+
+            StringAssert.Contains("Guest login failed: the access token has no valid auth-type claim. Fix:", exception.Message);
+            Assert.That(PlayerPrefs.HasKey(_scope.GetAccessTokenKey()), Is.False);
+            Assert.That(PlayerPrefs.HasKey(_scope.GetRefreshTokenKey()), Is.False);
+        });
+
+        [UnityTest]
+        public IEnumerator TokenWithoutUserIdThrowsAndSavesNothing() => UniTask.ToCoroutine(async () =>
+        {
+            Client.IncludeUserId = false;
+
+            var exception = await AssertLoginThrowsAsync();
+
+            StringAssert.Contains("Guest login failed: the access token has no valid nameid claim. Fix:", exception.Message);
+            Assert.That(PlayerPrefs.HasKey(_scope.GetAccessTokenKey()), Is.False);
+            Assert.That(PlayerPrefs.HasKey(_scope.GetRefreshTokenKey()), Is.False);
+        });
+
+        [UnityTest]
         public IEnumerator TokensAreSeparatedByPlatformHostAndPort() => UniTask.ToCoroutine(async () =>
         {
             var first = await GuestLogin.GetAuthDataAsync();
