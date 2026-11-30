@@ -131,7 +131,7 @@ namespace ElympicsPlayPad.Tests.Lobby.Common.MockSetup
             PlayerPrefs.Save();
             GuestLogin.ResetState();
             ElympicsEndpoints.ClearTestOverride();
-            SetSlot(null);
+            _ = ApplicationParameters.InitializeParameters();
         }
 
         private (string access, string refresh) TrackKeys(string hostPort, string slot)
