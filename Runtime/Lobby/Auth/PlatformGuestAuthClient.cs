@@ -13,8 +13,6 @@ namespace ElympicsPlayPad.Auth
     {
         internal static TimeSpan AuthenticationTimeout = TimeSpan.FromSeconds(30);
 
-        private const string UnauthorizedStatusCode = "401";
-
         private readonly string _createGuestUrl;
         private readonly string _refreshUrl;
 
@@ -25,12 +23,12 @@ namespace ElympicsPlayPad.Auth
             _refreshUrl = $"{baseUrl}/auth/v2/refresh";
         }
 
-        public UniTask<Result<GuestTokens, GuestAuthError>> CreateGuestAsync(CancellationToken ct = default) => PostAsync(_createGuestUrl, null, ct);
+        public UniTask<Result<GuestTokens, GuestAuthError>> CreateGuestAsync(CancellationToken ct = default) => PostAsync(_createGuestUrl, null, false, ct);
 
         public UniTask<Result<GuestTokens, GuestAuthError>> RefreshAsync(string refreshToken, CancellationToken ct = default) =>
-            PostAsync(_refreshUrl, new RefreshRequest { refreshToken = refreshToken }, ct);
+            PostAsync(_refreshUrl, new RefreshRequest { refreshToken = refreshToken }, true, ct);
 
-        private static async UniTask<Result<GuestTokens, GuestAuthError>> PostAsync(string url, RefreshRequest? body, CancellationToken ct)
+        private static async UniTask<Result<GuestTokens, GuestAuthError>> PostAsync(string url, RefreshRequest? body, bool isRefresh, CancellationToken ct)
         {
             using var delayCts = new CancellationTokenSource();
             using var timer = delayCts.CancelAfterSlim(AuthenticationTimeout, DelayType.Realtime);
@@ -46,14 +44,23 @@ namespace ElympicsPlayPad.Auth
 
             var response = awaited.Result;
             if (response.IsFailure)
-                return response.Error.Message.StartsWith(UnauthorizedStatusCode, StringComparison.Ordinal)
-                    ? Fail(GuestAuthFailure.Rejected, "HTTP 401.")
-                    : Fail(GuestAuthFailure.Unavailable, DescribeFailure(response.Error));
+                return Fail(ClassifyFailure(response.Error.Message, isRefresh), DescribeFailure(response.Error));
 
             var tokens = response.Value;
             return string.IsNullOrEmpty(tokens.accessToken) || string.IsNullOrEmpty(tokens.refreshToken)
                 ? Fail(GuestAuthFailure.Unavailable, "The platform answered without tokens.")
                 : Result<GuestTokens, GuestAuthError>.Success(new GuestTokens(tokens.accessToken, tokens.refreshToken));
+        }
+
+        // Creating a guest sends no credentials, so only 401 counts as a refusal there. A refresh token the platform
+        // refuses with any other 4xx but 408 and 429 is as good as gone.
+        internal static GuestAuthFailure ClassifyFailure(string message, bool isRefresh)
+        {
+            var end = message.IndexOf(' ');
+            if (end <= 0 || !int.TryParse(message[..end], out var status))
+                return GuestAuthFailure.Unavailable;
+            var isRejected = isRefresh ? status is >= 400 and < 500 and not 408 and not 429 : status == 401;
+            return isRejected ? GuestAuthFailure.Rejected : GuestAuthFailure.Unavailable;
         }
 
         // A failure message may carry the response body, so only its status prefix is kept.

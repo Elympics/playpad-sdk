@@ -135,7 +135,7 @@ namespace ElympicsPlayPad.Wrappers
                 return SaveAndCreateAuthData(created.Value, keyBase, isSaved);
             throw created.Error.Failure == GuestAuthFailure.Unavailable
                 ? CreateUnreachableException(platformUri, created.Error.Reason)
-                : new ElympicsException($"Guest login failed: {platformUri.Host} rejected the request. Fix: check Preferences → Elympics / ELYMPICS_PLATFORM.");
+                : new ElympicsException($"Guest login failed: {platformUri.Host} rejected the request ({created.Error.Reason}). Fix: check Preferences → Elympics / ELYMPICS_PLATFORM.");
         }
 
         private static string CreateKeyBase(Uri platformUri, string slot) => $"{KeyPrefix}{platformUri.Host}:{platformUri.Port}/{slot}/";

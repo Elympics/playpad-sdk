@@ -207,6 +207,17 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
+        public IEnumerator RejectedCreateThrowsWithTheReasonAndSavesNothing() => UniTask.ToCoroutine(async () =>
+        {
+            Client.CreateFailure = GuestAuthFailure.Rejected;
+
+            var exception = await AssertLoginThrowsAsync();
+
+            StringAssert.Contains("rejected the request (Rejected)", exception.Message);
+            Assert.That(PlayerPrefs.HasKey(_scope.GetAccessTokenKey()), Is.False);
+        });
+
+        [UnityTest]
         public IEnumerator UnavailablePlatformOnCreateThrowsAndSavesNothing() => UniTask.ToCoroutine(async () =>
         {
             Client.CreateFailure = GuestAuthFailure.Unavailable;

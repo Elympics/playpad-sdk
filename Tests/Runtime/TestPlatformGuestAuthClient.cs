@@ -70,6 +70,33 @@ namespace ElympicsPlayPad.Tests
             StringAssert.DoesNotContain("token-in-body", result.Error.Reason);
         });
 
+        [TestCase("401 - Unauthorized", true, true)]
+        [TestCase("400 - Bad Request", true, true)]
+        [TestCase("403 - Forbidden", true, true)]
+        [TestCase("404 - Not Found", true, true)]
+        [TestCase("408 - Request Timeout", true, false)]
+        [TestCase("429 - Too Many Requests", true, false)]
+        [TestCase("500 - Internal Server Error", true, false)]
+        [TestCase("503 - Service Unavailable", true, false)]
+        [TestCase("Cannot resolve destination host", true, false)]
+        [TestCase("", true, false)]
+        [TestCase("401 - Unauthorized", false, true)]
+        [TestCase("403 - Forbidden", false, false)]
+        [TestCase("400 - Bad Request", false, false)]
+        public void FailureIsClassifiedByStatusAndRequest(string message, bool isRefresh, bool expectedRejected) =>
+            Assert.That(PlatformGuestAuthClient.ClassifyFailure(message, isRefresh), Is.EqualTo(expectedRejected ? GuestAuthFailure.Rejected : GuestAuthFailure.Unavailable));
+
+        [UnityTest]
+        public IEnumerator Http400OnRefreshIsRejectedWithASafeReason() => UniTask.ToCoroutine(async () =>
+        {
+            _web.Error = new ElympicsException("400 - HTTP/1.1 400 Bad Request\n{\"detail\":\"token-in-body\"}");
+
+            var result = await _sut.RefreshAsync("used-refresh");
+
+            Assert.That(result.Error.Failure, Is.EqualTo(GuestAuthFailure.Rejected));
+            Assert.That(result.Error.Reason, Is.EqualTo("HTTP 400."));
+        });
+
         [UnityTest]
         public IEnumerator OtherStatusesAreUnavailable() => UniTask.ToCoroutine(async () =>
         {
