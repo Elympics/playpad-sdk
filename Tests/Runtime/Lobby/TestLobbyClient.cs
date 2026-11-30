@@ -42,6 +42,7 @@ namespace ElympicsPlayPad.Tests.Lobby
         private readonly List<ElympicsConnectionData> _established = new();
         private readonly List<ElympicsConnectionLostData> _lost = new();
         private readonly List<SnapshotAnalysisRetriever> _replays = new();
+        private readonly List<string> _lobbyAddresses = new();
         private UniTaskCompletionSource<ElympicsLaunchResult> _launchResult = null!;
 
         public void OnEvent(ElympicsStateChanged argument) => _states.Add(argument.NewState);
@@ -56,6 +57,7 @@ namespace ElympicsPlayPad.Tests.Lobby
             _established.Clear();
             _lost.Clear();
             _replays.Clear();
+            _lobbyAddresses.Clear();
             _launchResult = new UniTaskCompletionSource<ElympicsLaunchResult>();
 
             _game = ScriptableObject.CreateInstance<ElympicsGameConfig>();
@@ -81,7 +83,11 @@ namespace ElympicsPlayPad.Tests.Lobby
 
             _sut = new LobbyClient(regions, _launcher,
                 _game, "wss://lobby.example/lobby",
-                controller => new WebSocketSession(controller, dispatcher, LobbyTestSerialization.Options, (_, _) => _ws));
+                controller => new WebSocketSession(controller, dispatcher, LobbyTestSerialization.Options, (url, protocol) =>
+                {
+                    _lobbyAddresses.Add(url + " " + protocol);
+                    return _ws;
+                }));
             _sut.ElympicsConnectionEstablished += _established.Add;
             _sut.ElympicsConnectionLost += _lost.Add;
         }
@@ -264,6 +270,26 @@ namespace ElympicsPlayPad.Tests.Lobby
             Assert.That(_sut.AuthData, Is.SameAs(before));
             Assert.That(_auth.RefreshCalls, Is.EqualTo(1));
             Assert.That(_lost, Is.Empty);
+        });
+
+        [UnityTest]
+        public IEnumerator ReconnectLeavesAnExpiredGuestTokenToTheLobbyWhenRenewalFails() => UniTask.ToCoroutine(async () =>
+        {
+            _auth.AccessLifetime = TimeSpan.FromMinutes(-1);
+            await Connect();
+            var before = _sut.AuthData!;
+            _auth.RefreshFailure = GuestAuthFailure.Unavailable;
+            _sut.WebSocketSession.Disconnect(DisconnectionReason.Timeout);
+
+            await _sut.ReconnectIfPossible(new DisconnectionData(DisconnectionReason.Timeout));
+
+            // The fake lobby accepts any token; a real one rejects the expired token and the client signs out.
+            Assert.That(_sut.State, Is.EqualTo(ElympicsState.Connected));
+            Assert.That(_sut.AuthData, Is.SameAs(before));
+            Assert.That(_auth.RefreshCalls, Is.EqualTo(1));
+            Assert.That(_lost, Is.Empty);
+            Assert.That(_lobbyAddresses, Has.Count.EqualTo(2));
+            Assert.That(_lobbyAddresses[1], Does.Contain(before.JwtToken));
         });
 
         [UnityTest]
