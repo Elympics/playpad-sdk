@@ -63,8 +63,8 @@ namespace ElympicsPlayPad.Auth
             return isRejected ? GuestAuthFailure.Rejected : GuestAuthFailure.Unavailable;
         }
 
-        // A failure message may carry the response body after its first line, so only the status is kept. Without a
-        // response (status 0) there is no body, and the first line also names the transport error.
+        // A failure message carries the response body, if any, after its first line, so only the status is kept. With
+        // status 0 (no response), the transport error from the first line is kept too.
         private static string DescribeFailure(Exception error)
         {
             var message = error.Message;
