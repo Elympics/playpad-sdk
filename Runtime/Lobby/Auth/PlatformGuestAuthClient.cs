@@ -73,9 +73,9 @@ namespace ElympicsPlayPad.Auth
             if (status != 0)
                 return $"HTTP {status}.";
             var lineEnd = message.IndexOf('\n');
-            var firstLine = lineEnd < 0 ? message : message.Substring(0, lineEnd);
+            var firstLine = lineEnd < 0 ? message : message[..lineEnd];
             var detailStart = firstLine.IndexOf(" - ", StringComparison.Ordinal);
-            var detail = detailStart < 0 ? string.Empty : firstLine.Substring(detailStart + 3).Trim();
+            var detail = detailStart < 0 ? string.Empty : firstLine[(detailStart + 3)..].Trim();
             return detail.Length == 0 ? "HTTP 0." : $"HTTP 0 ({detail}).";
         }
 
