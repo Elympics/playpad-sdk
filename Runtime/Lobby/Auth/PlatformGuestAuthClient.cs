@@ -63,10 +63,20 @@ namespace ElympicsPlayPad.Auth
             return isRejected ? GuestAuthFailure.Rejected : GuestAuthFailure.Unavailable;
         }
 
-        // A failure message may carry the response body, so only its status prefix is kept.
+        // A failure message may carry the response body after its first line, so only the status is kept. Without a
+        // response (status 0) there is no body, and the first line also names the transport error.
         private static string DescribeFailure(Exception error)
         {
-            return TryParseStatus(error.Message, out var status) ? $"HTTP {status}." : "Request failed.";
+            var message = error.Message;
+            if (!TryParseStatus(message, out var status))
+                return "Request failed.";
+            if (status != 0)
+                return $"HTTP {status}.";
+            var lineEnd = message.IndexOf('\n');
+            var firstLine = lineEnd < 0 ? message : message.Substring(0, lineEnd);
+            var detailStart = firstLine.IndexOf(" - ", StringComparison.Ordinal);
+            var detail = detailStart < 0 ? string.Empty : firstLine.Substring(detailStart + 3).Trim();
+            return detail.Length == 0 ? "HTTP 0." : $"HTTP 0 ({detail}).";
         }
 
         private static bool TryParseStatus(string message, out int status)
@@ -90,7 +100,6 @@ namespace ElympicsPlayPad.Auth
         {
             public string accessToken = string.Empty;
             public string refreshToken = string.Empty;
-            public bool firstLogin;
         }
     }
 }

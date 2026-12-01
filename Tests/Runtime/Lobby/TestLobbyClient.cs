@@ -248,6 +248,7 @@ namespace ElympicsPlayPad.Tests.Lobby
             await Connect();
             var before = _sut.AuthData!;
             _auth.AccessLifetime = TimeSpan.FromHours(24);
+            _lobbyRejectedToken = before.JwtToken;
             _sut.WebSocketSession.Disconnect(DisconnectionReason.Timeout);
 
             await _sut.ReconnectIfPossible(new DisconnectionData(DisconnectionReason.Timeout));

@@ -294,7 +294,7 @@ namespace ElympicsPlayPad.Wrappers
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                // The lobby decides whether the current token still works, as it did before the renewal existed.
+                // The lobby decides whether the current token still works.
                 _logger.WithMethodName().LogWarning($"Guest token renewal failed, reconnecting with the current token: {e.Message}");
                 return;
             }

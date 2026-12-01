@@ -70,6 +70,17 @@ namespace ElympicsPlayPad.Tests
             StringAssert.DoesNotContain("token-in-body", result.Error.Reason);
         });
 
+        [UnityTest]
+        public IEnumerator NoResponseKeepsTheTransportErrorButNotTheBody() => UniTask.ToCoroutine(async () =>
+        {
+            _web.Error = new ElympicsException("0 - Cannot resolve destination host\nsecret-in-body");
+
+            var result = await _sut.RefreshAsync("refresh");
+
+            Assert.That(result.Error.Failure, Is.EqualTo(GuestAuthFailure.Unavailable));
+            Assert.That(result.Error.Reason, Is.EqualTo("HTTP 0 (Cannot resolve destination host)."));
+        });
+
         [TestCase("401 - Unauthorized", true, true)]
         [TestCase("400 - Bad Request", true, true)]
         [TestCase("403 - Forbidden", true, true)]
