@@ -3,17 +3,15 @@
 using System;
 using System.Collections.Generic;
 using Elympics;
-using MessagePack;
 
 namespace ElympicsPlayPad.Rooms.Models
 {
-    [MessagePackObject]
     public record MatchDetails(
-        [property: Key(0)] IReadOnlyList<Guid> MatchedPlayersId,
-        [property: Key(1)] string WebServerAddress,
-        [property: Key(2)] string UserSecret,
-        [property: Key(3)] byte[] GameEngineData,
-        [property: Key(4)] float[] MatchmakerData)
+        IReadOnlyList<Guid> MatchedPlayersId,
+        string WebServerAddress,
+        string UserSecret,
+        byte[] GameEngineData,
+        float[] MatchmakerData)
     {
         public virtual bool Equals(MatchDetails? other)
         {

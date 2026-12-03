@@ -1,16 +1,14 @@
 #nullable enable
 
 using System;
-using MessagePack;
 
 namespace ElympicsPlayPad.Rooms.Models
 {
-    [MessagePackObject]
     public class RoomChain
     {
-        [Key(0)] public int ExternalId { get; set; }
-        [Key(1)] public ChainType Type { get; set; }
-        [Key(2)] public string Name { get; set; }
+        public int ExternalId { get; set; }
+        public ChainType Type { get; set; }
+        public string Name { get; set; }
 
         private bool Equals(RoomChain other) => ExternalId == other.ExternalId && Type == other.Type && Name == other.Name;
         public override bool Equals(object? obj) => ReferenceEquals(this, obj) || (obj is RoomChain other && Equals(other));

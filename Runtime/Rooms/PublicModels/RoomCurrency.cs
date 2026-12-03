@@ -1,17 +1,15 @@
 #nullable enable
 
 using System;
-using MessagePack;
 
 namespace ElympicsPlayPad.Rooms.Models
 {
-    [MessagePackObject]
     public class RoomCurrency
     {
-        [Key(0)] public string Ticker { get; set; } = null!;
-        [Key(1)] public string? Address { get; set; }
-        [Key(2)] public int Decimals { get; set; }
-        [Key(3)] public string IconUrl { get; set; } = null!;
+        public string Ticker { get; set; } = null!;
+        public string? Address { get; set; }
+        public int Decimals { get; set; }
+        public string IconUrl { get; set; } = null!;
 
         private bool Equals(RoomCurrency other) => Ticker == other.Ticker && Address == other.Address && Decimals == other.Decimals && IconUrl == other.IconUrl;
         public override bool Equals(object? obj) => ReferenceEquals(this, obj) || (obj is RoomCurrency other && Equals(other));

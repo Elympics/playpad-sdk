@@ -1,16 +1,14 @@
 #nullable enable
 
 using System;
-using MessagePack;
 
 namespace ElympicsPlayPad.Rooms.Models
 {
-    [MessagePackObject]
     public record MatchData(
-        [property: Key(0)] Guid MatchId,
-        [property: Key(1)] MatchState State,
-        [property: Key(2)] MatchDetails? MatchDetails,
-        [property: Key(3)] string? FailReason)
+        Guid MatchId,
+        MatchState State,
+        MatchDetails? MatchDetails,
+        string? FailReason)
     {
         public virtual bool Equals(MatchData? other)
         {
