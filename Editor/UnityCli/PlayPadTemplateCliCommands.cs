@@ -75,7 +75,7 @@ namespace ElympicsPlayPad.Editor.UnityCli
             }
             if (!installed)
                 throw new ElympicsCliException(TemplateInstallFailed, $"Installing the {PlayPadWebGLTemplateInstaller.TemplateName} WebGL template failed.",
-                    "check the Console (console --level error) for the reason, fix it and retry.");
+                    "check the Console (console get --level error) for the reason, fix it and retry.");
             return CreateResult("installed");
 
             object CreateResult(string status) => new { status, previousAction = ToName(before.Action), installedPath = before.InstalledPath, selected = IsTemplateSelected };
@@ -174,6 +174,6 @@ namespace ElympicsPlayPad.Editor.UnityCli
         private static PlayPadWebGLTemplateInstaller.TemplateStatus RequireStatus() =>
             PlayPadWebGLTemplateInstaller.GetStatus()
             ?? throw new ElympicsCliException(TemplateNotFound, "The PlayPad package's WebGL template wasn't found.",
-                "check the Console (console --level error) for the path it looked in, and reinstall the com.daftmobile.elympics-playpad package if WebGLTemplates~ is missing.");
+                "check the Console (console get --level error) for the path it looked in, and reinstall the com.daftmobile.elympics-playpad package if WebGLTemplates~ is missing.");
     }
 }
