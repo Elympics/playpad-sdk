@@ -17,7 +17,7 @@ Use `.claude/MEMORY.md` as your memory for this package, instead of your local/a
 
 ## Editor CLI commands
 
-`Editor/UnityCli/` is the `ElympicsPlayPad.Editor.UnityCli` assembly: `[CliCommand]`s for `com.unity.pipeline` (a package dependency), built on the SDK's `Elympics.Editor.UnityCli` helpers (`CliRun`, `CliArgs`).
+`Editor/UnityCli/` is the `ElympicsPlayPad.Editor.UnityCli` assembly: `[CliCommand]`s for `com.unity.pipeline` (optional, not a package dependency: the assembly, and the CLI tests behind `#if ELYMPICS_UNITY_PIPELINE`, compile only with pipeline 1.0 or newer), built on the SDK's `Elympics.Editor.UnityCli` helpers (`CliRun`, `CliArgs`).
 
 - Commands are `playpad_<verb>_<noun>`, and their methods are named verb-first too:
   - `playpad_get_template_status`, `playpad_install_template`, `playpad_get_template_values`, `playpad_set_template_values` (WebGL template, `PlayPadTemplateCliCommands`).
