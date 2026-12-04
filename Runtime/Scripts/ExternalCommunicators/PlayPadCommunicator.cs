@@ -61,7 +61,7 @@ namespace ElympicsPlayPad.ExternalCommunicators
         private WebGLExternalSentryCommunicator? _sentry;
         private IHeartbeatCommunicator? _heartbeat;
 
-        /// <summary>False in editor and local builds that are not run through PlayPad website.</summary>
+        /// <summary>True in the Editor and in players built with ELYMPICS_DISABLE_PLAYPAD, which have no PlayPad host page.</summary>
         private static bool CanMockPlayPad =>
 #if UNITY_EDITOR || ELYMPICS_DISABLE_PLAYPAD
             true;
@@ -77,6 +77,9 @@ namespace ElympicsPlayPad.ExternalCommunicators
                     transform.SetParent(null);
                 DontDestroyOnLoad(gameObject);
                 ElympicsLogger.State.SetPlayPadVersion(PlayPadMessagingSystem.ProtocolVersion);
+#if UNITY_EDITOR
+                LegacyExtensionAuthentication.DeleteSavedKeys();
+#endif
                 _playPadMessagingSystem = GetComponent<PlayPadMessagingSystem>();
                 if (!_playPadMessagingSystem)
                     throw new ArgumentNullException(nameof(_playPadMessagingSystem), $"Couldn't find {nameof(PlayPadMessagingSystem)} component on gameObject {gameObject.name}");
@@ -99,7 +102,7 @@ namespace ElympicsPlayPad.ExternalCommunicators
                     throw new ArgumentNullException(nameof(sessionManager), $"Couldn't find {nameof(sessionManager)} component on gameObject {gameObject.name}");
 
                 var launcher = ElympicsMatchLauncher.Instance;
-                _communicatorInternal = new PlayPadCommunicatorInternal(gameConfig!.GameId, gameConfig.UseWeb, launcher);
+                _communicatorInternal = new PlayPadCommunicatorInternal(gameConfig!.GameId, launcher);
 
                 var authFactory = new AuthFactory();
 #if UNITY_EDITOR || !UNITY_WEBGL || ELYMPICS_PLAYPAD_KEEP_LOBBY
@@ -110,26 +113,46 @@ namespace ElympicsPlayPad.ExternalCommunicators
                 SessionManager = sessionManager;
 
                 _webGLFunctionalities = new WebGLFunctionalities(_playPadMessagingSystem);
-                _heartbeat = new WebGLHeartbeatCommunicator(_playPadMessagingSystem);
-                ExternalAuthenticator = UseMockAuth
-                    ? mockConfiguration!.customAuthenticatorCommunicator
-                    : new WebGLExternalAuthenticator(_playPadMessagingSystem, sessionManager, _heartbeat);
-                GameStatusCommunicator = UseMockGameStatus
-                    ? mockConfiguration!.customGameStatusCommunicator
-                    : new WebGLGameStatusCommunicator(_playPadMessagingSystem, launcher);
-                ExternalUiCommunicator = UseMockExternalUi
-                    ? mockConfiguration!.customExternalUiCommunicator
-                    : new WebGLExternalUiCommunicator(_playPadMessagingSystem);
-                LobbyCommunicator = UseMockLobby ? mockConfiguration!.customLobbyExternalCommunicator : new WebGLExternalLobby(_playPadMessagingSystem, _communicatorInternal);
-                ExternalWebCommunicator = new WebGLWebCommunicator(_playPadMessagingSystem);
-                _sentry = new WebGLExternalSentryCommunicator(_playPadMessagingSystem, launcher);
+                if (CanMockPlayPad)
+                    CreateStandaloneCommunicators();
+                else
+                    CreateWebGLCommunicators(sessionManager, launcher);
                 Instance = this;
             }
             else
                 Destroy(gameObject);
         }
 
-        [Header("Custom implementations of communicators (works only in Editor)")]
+        private void CreateWebGLCommunicators(SessionManager sessionManager, ElympicsMatchLauncher launcher)
+        {
+            _heartbeat = new WebGLHeartbeatCommunicator(_playPadMessagingSystem);
+            ExternalAuthenticator = new WebGLExternalAuthenticator(_playPadMessagingSystem, sessionManager, _heartbeat);
+            GameStatusCommunicator = new WebGLGameStatusCommunicator(_playPadMessagingSystem, launcher);
+            ExternalUiCommunicator = new WebGLExternalUiCommunicator(_playPadMessagingSystem);
+            LobbyCommunicator = new WebGLExternalLobby(_playPadMessagingSystem, _communicatorInternal);
+            ExternalWebCommunicator = new WebGLWebCommunicator(_playPadMessagingSystem);
+            _sentry = new WebGLExternalSentryCommunicator(_playPadMessagingSystem, launcher);
+        }
+
+        /// <summary>No PlayPad host page exists here: use the mock configuration's communicators and built-in standalone ones for the rest.</summary>
+        private void CreateStandaloneCommunicators()
+        {
+            ExternalAuthenticator = UseMockAuth
+                ? mockConfiguration!.customAuthenticatorCommunicator
+                : gameObject.AddComponent<StandaloneAuthenticationCommunicator>();
+            GameStatusCommunicator = UseMockGameStatus
+                ? mockConfiguration!.customGameStatusCommunicator
+                : gameObject.AddComponent<StandaloneGameStatusCommunicator>();
+            ExternalUiCommunicator = UseMockExternalUi
+                ? mockConfiguration!.customExternalUiCommunicator
+                : gameObject.AddComponent<StandaloneExternalUiCommunicator>();
+            LobbyCommunicator = UseMockLobby
+                ? mockConfiguration!.customLobbyExternalCommunicator
+                : gameObject.AddComponent<StandaloneLobbyCommunicator>();
+            ExternalWebCommunicator = new StandaloneWebCommunicator();
+        }
+
+        [Header("Custom implementations of communicators (works only in Editor and with ELYMPICS_DISABLE_PLAYPAD)")]
         [SerializeField] private bool useMockConfiguration;
 
         [SerializeField] private PlayPadMockConfiguration? mockConfiguration;

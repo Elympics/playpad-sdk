@@ -3,7 +3,7 @@
 
     <ui:VisualElement class="communicator-container">
         <ui:Label text="Mock Communicators Configuration" class="section-header" />
-        <ui:HelpBox text="Enable mock communicators for testing in Editor. Each row shows the custom communicator reference on the left and an enable toggle on the right." message-type="Info" />
+        <ui:HelpBox text="PlayPad works in the Editor with no setup: every communicator you don't mock here falls back to a built-in standalone one (guest login, always playable, empty lobby). Add a mock only to replace one with your own. Standalone players need the ELYMPICS_DISABLE_PLAYPAD define. Each row shows the custom communicator reference on the left and an enable toggle on the right." message-type="Info" />
 
         <!-- Authentication Communicator -->
         <ui:VisualElement class="communicator-row">

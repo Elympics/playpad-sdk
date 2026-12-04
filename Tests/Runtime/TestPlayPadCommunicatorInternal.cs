@@ -18,7 +18,6 @@ namespace ElympicsPlayPad.Tests
     public class TestPlayPadCommunicatorInternal
     {
         private const string GameId = "a1b2c3d4-0000-0000-0000-000000000001";
-        private const string TcpUdpAddress = "1.2.3.4:5678";
         private const string WebAddress = "https://gs.example/match";
         private static readonly Guid UserId = new("10000000-0000-0000-0000-000000000001");
         private static readonly Guid OtherPlayer = new("10000000-0000-0000-0000-000000000002");
@@ -48,25 +47,24 @@ namespace ElympicsPlayPad.Tests
 
         private static UniTask<ElympicsLaunchResult> Succeeded() => UniTask.FromResult(ElympicsLaunchResult.Succeeded("launch", GameId, MatchId.ToString()));
 
-        private PlayPadCommunicatorInternal CreateAuthenticated(bool useWeb)
+        private PlayPadCommunicatorInternal CreateAuthenticated()
         {
-            var sut = new PlayPadCommunicatorInternal(GameId, useWeb, _launcher);
+            var sut = new PlayPadCommunicatorInternal(GameId, _launcher);
             sut.Authenticate(new AuthData(UserId, "jwt", AuthType.ClientSecret), "warsaw", false).Forget();
             return sut;
         }
 
-        private static FoundMatch Match(string tcpUdpAddress = TcpUdpAddress, string webAddress = WebAddress) =>
-            new(MatchId, new[] { UserId, OtherPlayer }, tcpUdpAddress, webAddress, "user-secret", new byte[] { 1, 2 }, new[] { 0.5f }, "queue", "warsaw");
+        private static FoundMatch Match(string webAddress = WebAddress) =>
+            new(MatchId, new[] { UserId, OtherPlayer }, webAddress, "user-secret", new byte[] { 1, 2 }, new[] { 0.5f }, "queue", "warsaw");
 
         [UnityTest]
         public IEnumerator WebRtcGameLaunchesOnlineWithTheWebAddress() => UniTask.ToCoroutine(async () =>
         {
-            var result = await CreateAuthenticated(useWeb: true).PlayMatchInternal(Match());
+            var result = await CreateAuthenticated().PlayMatchInternal(Match());
 
             Assert.That(result.Success, Is.True);
             Assert.That(_onlineData, Is.Not.Null);
             Assert.That(_onlineData!.ServerAddress, Is.EqualTo(WebAddress));
-            Assert.That(_onlineData.UseTcpUdpInsteadOfWebRtc, Is.False);
             Assert.That(_onlineData.MatchId, Is.EqualTo(MatchId));
             Assert.That(_onlineData.UserSecret, Is.EqualTo("user-secret"));
             Assert.That(_onlineData.UserId, Is.EqualTo(UserId));
@@ -78,19 +76,9 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator TcpUdpGameLaunchesOnlineWithTheTcpUdpAddress() => UniTask.ToCoroutine(async () =>
-        {
-            _ = await CreateAuthenticated(useWeb: false).PlayMatchInternal(Match());
-
-            Assert.That(_onlineData, Is.Not.Null);
-            Assert.That(_onlineData!.ServerAddress, Is.EqualTo(TcpUdpAddress));
-            Assert.That(_onlineData.UseTcpUdpInsteadOfWebRtc, Is.True);
-        });
-
-        [UnityTest]
         public IEnumerator MatchWithoutAddressesLaunchesSinglePlayer() => UniTask.ToCoroutine(async () =>
         {
-            _ = await CreateAuthenticated(useWeb: true).PlayMatchInternal(Match(string.Empty, string.Empty));
+            _ = await CreateAuthenticated().PlayMatchInternal(Match(string.Empty));
 
             Assert.That(_onlineData, Is.Null);
             Assert.That(_singlePlayerData, Is.Not.Null);
@@ -116,7 +104,7 @@ namespace ElympicsPlayPad.Tests
         {
             _ = _launcher.State.Returns(MatchLauncherState.Running);
 
-            var result = await CreateAuthenticated(useWeb: true).PlayMatchInternal(Match());
+            var result = await CreateAuthenticated().PlayMatchInternal(Match());
 
             Assert.That(result.Code, Is.EqualTo(ElympicsLaunchErrorCode.Busy));
             _launcher.DidNotReceiveLaunch<OnlineLaunchData>();
@@ -125,7 +113,7 @@ namespace ElympicsPlayPad.Tests
         [Test]
         public void PlayingBeforeAuthenticationThrows()
         {
-            var sut = new PlayPadCommunicatorInternal(GameId, true, _launcher);
+            var sut = new PlayPadCommunicatorInternal(GameId, _launcher);
 
             _ = Assert.Throws<InvalidOperationException>(() => sut.PlayMatchInternal(Match()));
             Assert.That(_launcher.ReceivedCalls().Any(), Is.False);

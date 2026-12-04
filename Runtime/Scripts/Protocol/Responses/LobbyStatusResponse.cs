@@ -12,7 +12,6 @@ namespace ElympicsPlayPad.Protocol.Responses
         public string regionName;
         public byte[] gameEngineData;
         public float[] matchmakerData;
-        public string tcpUdpServerAddress;
         public string webServerAddress;
         public string[] matchedPlayers;
         public string joinToken;

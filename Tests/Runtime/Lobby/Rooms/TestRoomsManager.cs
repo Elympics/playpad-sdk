@@ -41,7 +41,7 @@ namespace ElympicsPlayPad.Tests.Lobby.Rooms
 
         protected TestRoomsManager()
         {
-            ElympicsLogger.State.SetTcpUdp();
+            ElympicsLogger.State.SetWebRtc();
             MatchLauncherMock = Substitute.For<IMatchLauncher>();
             RoomsClientMock = Substitute.For<IRoomsClient>();
             RoomJoiner = new RoomJoiner(RoomsClientMock)

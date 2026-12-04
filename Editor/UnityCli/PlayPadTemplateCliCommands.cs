@@ -75,7 +75,7 @@ namespace ElympicsPlayPad.Editor.UnityCli
             }
             if (!installed)
                 throw new ElympicsCliException(TemplateInstallFailed, $"Installing the {PlayPadWebGLTemplateInstaller.TemplateName} WebGL template failed.",
-                    "check the Console (console --level error) for the reason, fix it and retry.");
+                    "check the Console (console get --level error) for the reason, fix it and retry.");
             return CreateResult("installed");
 
             object CreateResult(string status) => new { status, previousAction = ToName(before.Action), installedPath = before.InstalledPath, selected = IsTemplateSelected };
@@ -93,7 +93,8 @@ namespace ElympicsPlayPad.Editor.UnityCli
             + "and report all values like " + PlayPadPreProcessBuild.GetTemplateValuesCommand + ". TEMPLATE_* environment variables still override them in builds.",
             Tags = new[] { "elympics/playpad/template" })]
         public static object SetTemplateValues(
-            [CliArg("environment", "Elympics environment the lobby connects to, e.g. prod or stg. Builds default to prod.")] string environment = "",
+            [CliArg("environment", "Elympics environment the lobby page plays on: staging or production, exactly. "
+                + "The page ignores any other name (stg too) and plays where its Environment menu says, production by default. Builds default to prod.")] string environment = "",
             [CliArg("region", "Elympics region the lobby plays in (" + PlayPadPreProcessBuild.ListRegionsCommand + " lists the game's regions). WebGL builds with the template fail without one.")]
             string region = "",
             [CliArg("queue", "Matchmaking queue the lobby joins. Builds default to solo.")] string queue = "") => CliRun.Run(() =>
@@ -174,6 +175,6 @@ namespace ElympicsPlayPad.Editor.UnityCli
         private static PlayPadWebGLTemplateInstaller.TemplateStatus RequireStatus() =>
             PlayPadWebGLTemplateInstaller.GetStatus()
             ?? throw new ElympicsCliException(TemplateNotFound, "The PlayPad package's WebGL template wasn't found.",
-                "check the Console (console --level error) for the path it looked in, and reinstall the com.daftmobile.elympics-playpad package if WebGLTemplates~ is missing.");
+                "check the Console (console get --level error) for the path it looked in, and reinstall the com.daftmobile.elympics-playpad package if WebGLTemplates~ is missing.");
     }
 }

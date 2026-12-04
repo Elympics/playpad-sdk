@@ -14,12 +14,10 @@ namespace ElympicsPlayPad
     {
         public AuthData? AuthData { get; private set; }
         private readonly string _gameId;
-        private readonly bool _useWeb;
 
-        public PlayPadCommunicatorInternal(string gameId, bool useWeb, ElympicsMatchLauncher launcher)
+        public PlayPadCommunicatorInternal(string gameId, ElympicsMatchLauncher launcher)
         {
             _gameId = gameId;
-            _useWeb = useWeb;
             Launcher = launcher;
         }
 
@@ -28,7 +26,7 @@ namespace ElympicsPlayPad
         public UniTask<ElympicsLaunchResult> PlayMatchInternal(FoundMatch matchData)
         {
             var userId = AuthData?.UserId ?? throw new InvalidOperationException("Cannot play a match before authentication.");
-            return MatchLaunching.LaunchAsync(Launcher, _gameId, _useWeb, matchData, userId);
+            return MatchLaunching.LaunchAsync(Launcher, _gameId, matchData, userId);
         }
 
         public UniTask Authenticate(AuthData cachedData, string region, bool autoRetry)

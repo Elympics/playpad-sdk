@@ -814,7 +814,7 @@ namespace ElympicsPlayPad.Tests.Lobby.Common.MockSetup
             new(Guid.NewGuid(), MatchState.Initializing, GetDummyMatchDetails(matchedPlayers), null);
 
         private static MatchDetails GetDummyMatchDetails(IReadOnlyList<Guid> matchedPlayers) =>
-            new(matchedPlayers, string.Empty, string.Empty, string.Empty, Array.Empty<byte>(), Array.Empty<float>());
+            new(matchedPlayers, string.Empty, string.Empty, Array.Empty<byte>(), Array.Empty<float>());
 
         private static PublicRoomState CreatePublicRoomState(RoomStateChangedDto roomState)
         {

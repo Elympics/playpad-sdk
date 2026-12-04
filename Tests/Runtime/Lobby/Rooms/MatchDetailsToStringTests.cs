@@ -36,7 +36,7 @@ namespace ElympicsPlayPad.Tests.Lobby.Rooms
         [Test]
         public void MatchDetailsShouldNotPrintUserSecret()
         {
-            var details = new MatchDetails(new[] { Guid.NewGuid() }, "tcp", "web", UserSecret, Array.Empty<byte>(), Array.Empty<float>());
+            var details = new MatchDetails(new[] { Guid.NewGuid() }, "web", UserSecret, Array.Empty<byte>(), Array.Empty<float>());
 
             Assert.That(details.ToString(), Does.Not.Contain(UserSecret));
         }

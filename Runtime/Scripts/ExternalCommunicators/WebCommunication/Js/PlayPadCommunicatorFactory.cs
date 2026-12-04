@@ -6,16 +6,14 @@ namespace ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js
     {
         public IPlayPadCommunicator GetPlayPadCommunicator()
         {
-            IPlayPadCommunicator playPadCommunicator = null;
 #if UNITY_EDITOR
-            playPadCommunicator = new ExtensionPlayPadCommunicator();
+            return new NoOpPlayPadCommunicator();
 #else
-                var jsCommunicator = GetComponent<JsCommunicator>();
-                if (!jsCommunicator)
-                    throw new System.NullReferenceException($"Cannot find component of type {nameof(JsCommunicator)} on GameObject {gameObject.name}");
-                playPadCommunicator = jsCommunicator;
+            var jsCommunicator = GetComponent<JsCommunicator>();
+            if (!jsCommunicator)
+                throw new System.NullReferenceException($"Cannot find component of type {nameof(JsCommunicator)} on GameObject {gameObject.name}");
+            return jsCommunicator;
 #endif
-            return playPadCommunicator;
         }
     }
 }

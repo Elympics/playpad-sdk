@@ -3,14 +3,12 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Threading;
 using Elympics;
 using Elympics.AssemblyCommunicator;
 using Elympics.AssemblyCommunicator.Events;
 using Elympics.Cysharp.Threading.Tasks;
 using Elympics.Models.Authentication;
 using Elympics.SnapshotAnalysis.Retrievers;
-using ElympicsPlayPad.Auth;
 using ElympicsPlayPad.Auth.Models;
 using ElympicsPlayPad.Lobby;
 using ElympicsPlayPad.Rooms;
@@ -31,11 +29,11 @@ namespace ElympicsPlayPad.Tests.Lobby
     {
         private const string Region = "warsaw";
         private const string Nickname = "Nickname";
-        private const string ExpiredToken = "eyJhbGciOiJub25lIn0.eyJleHAiOjF9."; // none-alg token with exp set to 1970
         private static readonly Guid UserId = new("10000000-0000-0000-0000-000000000001");
         private static readonly Guid MatchId = new("20000000-0000-0000-0000-000000000001");
 
-        private IAuthClient _auth = null!;
+        private GuestLoginTestScope _guestScope = null!;
+        private FakeGuestAuthClient _auth = null!;
         private ElympicsMatchLauncher _launcher = null!;
         private IWebSocket _ws = null!;
         private ElympicsGameConfig _game = null!;
@@ -44,6 +42,8 @@ namespace ElympicsPlayPad.Tests.Lobby
         private readonly List<ElympicsConnectionData> _established = new();
         private readonly List<ElympicsConnectionLostData> _lost = new();
         private readonly List<SnapshotAnalysisRetriever> _replays = new();
+        private readonly List<string> _lobbyAddresses = new();
+        private string? _lobbyRejectedToken;
         private UniTaskCompletionSource<ElympicsLaunchResult> _launchResult = null!;
 
         public void OnEvent(ElympicsStateChanged argument) => _states.Add(argument.NewState);
@@ -58,12 +58,14 @@ namespace ElympicsPlayPad.Tests.Lobby
             _established.Clear();
             _lost.Clear();
             _replays.Clear();
+            _lobbyAddresses.Clear();
+            _lobbyRejectedToken = null;
             _launchResult = new UniTaskCompletionSource<ElympicsLaunchResult>();
 
             _game = ScriptableObject.CreateInstance<ElympicsGameConfig>();
             _game.gameId = Guid.NewGuid().ToString();
-            JsonUtility.FromJsonOverwrite("{\"useWeb\":true}", _game);
-            _auth = Substitute.For<IAuthClient>().CreateSuccessIAuthClient(UserId);
+            _guestScope = new GuestLoginTestScope(UserId, GuestLogin.NewSlot);
+            _auth = _guestScope.Client;
             var regions = Substitute.For<IAvailableRegionRetriever>();
             _ = regions.GetAvailableRegions().Returns(_ => UniTask.FromResult(new List<string> { Region }));
             _launcher = Substitute.For<ElympicsMatchLauncher>()
@@ -80,9 +82,16 @@ namespace ElympicsPlayPad.Tests.Lobby
                 .SetShowAuthMessage(UserId, Nickname, string.Empty);
             var dispatcher = AsyncEventsDispatcherMockSetup.CreateMockAsyncEventsDispatcher();
 
-            _sut = new LobbyClient(_auth, "client-secret", regions, _launcher,
+            _sut = new LobbyClient(regions, _launcher,
                 _game, "wss://lobby.example/lobby",
-                controller => new WebSocketSession(controller, dispatcher, LobbyTestSerialization.Options, (_, _) => _ws));
+                controller => new WebSocketSession(controller, dispatcher, LobbyTestSerialization.Options, (url, protocol) =>
+                {
+                    var address = url + " " + protocol;
+                    _lobbyAddresses.Add(address);
+                    return _lobbyRejectedToken is not null && address.Contains(_lobbyRejectedToken)
+                        ? Substitute.For<IWebSocket>().SetupCloseOnConnectBehaviour("Unauthorized")
+                        : _ws;
+                }));
             _sut.ElympicsConnectionEstablished += _established.Add;
             _sut.ElympicsConnectionLost += _lost.Add;
         }
@@ -93,23 +102,24 @@ namespace ElympicsPlayPad.Tests.Lobby
             LogAssert.ignoreFailingMessages = false;
             _sut.Dispose();
             UnityEngine.Object.DestroyImmediate(_game);
+            _guestScope.Dispose();
         }
 
-        private static ConnectionData ClientSecretLogin => new() { AuthType = AuthType.ClientSecret, Region = new RegionData(Region) };
+        private static ConnectionData ImplicitLogin => new() { AuthType = AuthType.ClientSecret, Region = new RegionData(Region) };
 
-        private UniTask Connect() => _sut.ConnectToElympicsAsync(ClientSecretLogin);
+        private UniTask Connect() => _sut.ConnectToElympicsAsync(ImplicitLogin);
 
         private void SetLauncherIdle() => _launcher.StateChanged += Raise.Event<Action<MatchLauncherState>>(MatchLauncherState.Idle);
 
         private static RoomMatchData Match() => new(MatchId,
-            new MatchDetails(new[] { UserId }, "1.2.3.4:5678", "https://gs.example/match", "user-secret", Array.Empty<byte>(), Array.Empty<float>()),
+            new MatchDetails(new[] { UserId }, "https://gs.example/match", "user-secret", Array.Empty<byte>(), Array.Empty<float>()),
             "queue",
             Region);
 
         #region Connection
 
         [UnityTest]
-        public IEnumerator ClientSecretLoginConnects() => UniTask.ToCoroutine(async () =>
+        public IEnumerator ConnectWithGuestLogin() => UniTask.ToCoroutine(async () =>
         {
             await Connect();
 
@@ -122,37 +132,54 @@ namespace ElympicsPlayPad.Tests.Lobby
             Assert.That(_states, Is.EqualTo(new[] { ElympicsState.Connecting, ElympicsState.Connected }));
             Assert.That(_established, Has.Count.EqualTo(1));
             Assert.That(_established[0].AutoReconnected, Is.False);
-            _ = _auth.Received(1).AuthenticateWithClientSecret("client-secret", Arg.Any<CancellationToken>());
+            Assert.That(_auth.CreateCalls, Is.EqualTo(1));
         });
 
         [UnityTest]
         public IEnumerator CachedLoginConnectsWithoutTheAuthService() => UniTask.ToCoroutine(async () =>
         {
-            var cached = new AuthData(UserId, AuthClientMockSetup.NonExpiringToken, AuthType.ClientSecret);
+            var cached = new AuthData(UserId, GuestTokenFactory.NonExpiringToken, AuthType.ClientSecret);
 
             await _sut.ConnectToElympicsAsync(new ConnectionData { Region = new RegionData(Region), AuthFromCacheData = new CachedAuthData(cached, false) });
 
             Assert.That(_sut.State, Is.EqualTo(ElympicsState.Connected));
             Assert.That(_sut.AuthData, Is.SameAs(cached));
-            _ = _auth.DidNotReceive().AuthenticateWithClientSecret(Arg.Any<string>(), Arg.Any<CancellationToken>());
+            Assert.That(_auth.CreateCalls, Is.Zero);
+            Assert.That(_auth.RefreshCalls, Is.Zero);
         });
 
         [UnityTest]
-        public IEnumerator ExpiredCachedLoginWithAutoRetryUsesTheAuthService() => UniTask.ToCoroutine(async () =>
+        public IEnumerator UseTheAuthServiceForAnExpiredGuestLoginWithAutoRetry() => UniTask.ToCoroutine(async () =>
         {
-            var cached = new AuthData(UserId, ExpiredToken, AuthType.ClientSecret);
+            _auth.AccessLifetime = TimeSpan.FromMinutes(-1);
+            var cached = await GuestLogin.GetAuthDataAsync();
+            _auth.AccessLifetime = TimeSpan.FromHours(24);
 
             await _sut.ConnectToElympicsAsync(new ConnectionData { Region = new RegionData(Region), AuthFromCacheData = new CachedAuthData(cached, true) });
 
             Assert.That(_sut.State, Is.EqualTo(ElympicsState.Connected));
             Assert.That(_sut.AuthData, Is.Not.SameAs(cached));
-            _ = _auth.Received(1).AuthenticateWithClientSecret(Arg.Any<string>(), Arg.Any<CancellationToken>());
+            Assert.That(_auth.RefreshCalls, Is.EqualTo(1));
+        });
+
+        [UnityTest]
+        public IEnumerator FailAnExpiredForeignLoginWithAutoRetry() => UniTask.ToCoroutine(async () =>
+        {
+            var cached = new AuthData(UserId, GuestTokenFactory.ExpiredToken, AuthType.ClientSecret);
+            LogAssert.ignoreFailingMessages = true;
+
+            var connect = _sut.ConnectToElympicsAsync(new ConnectionData { Region = new RegionData(Region), AuthFromCacheData = new CachedAuthData(cached, true) });
+
+            _ = await AsyncAsserts.AssertThrowsAsync<ElympicsException>(connect);
+            Assert.That(_sut.State, Is.EqualTo(ElympicsState.Disconnected));
+            Assert.That(_auth.CreateCalls, Is.Zero);
+            Assert.That(_auth.RefreshCalls, Is.Zero);
         });
 
         [UnityTest]
         public IEnumerator ExpiredCachedLoginWithoutAutoRetryFails() => UniTask.ToCoroutine(async () =>
         {
-            var cached = new AuthData(UserId, ExpiredToken, AuthType.ClientSecret);
+            var cached = new AuthData(UserId, GuestTokenFactory.ExpiredToken, AuthType.ClientSecret);
             LogAssert.ignoreFailingMessages = true;
 
             var connect = _sut.ConnectToElympicsAsync(new ConnectionData { Region = new RegionData(Region), AuthFromCacheData = new CachedAuthData(cached, false) });
@@ -166,7 +193,7 @@ namespace ElympicsPlayPad.Tests.Lobby
         [UnityTest]
         public IEnumerator FailedAuthenticationLeavesTheClientDisconnected() => UniTask.ToCoroutine(async () =>
         {
-            _ = _auth.CreateFailureIAuthClient();
+            _auth.CreateFailure = GuestAuthFailure.Unavailable;
             LogAssert.ignoreFailingMessages = true;
 
             _ = await AsyncAsserts.AssertThrowsAsync<ElympicsException>(Connect());
@@ -212,6 +239,94 @@ namespace ElympicsPlayPad.Tests.Lobby
             Assert.That(_established, Has.Count.EqualTo(2));
             Assert.That(_established[1].AutoReconnected, Is.True);
             Assert.That(_lost, Is.Empty);
+        });
+
+        [UnityTest]
+        public IEnumerator ReconnectRenewsAGuestTokenAboutToExpire() => UniTask.ToCoroutine(async () =>
+        {
+            _auth.AccessLifetime = TimeSpan.FromSeconds(30);
+            await Connect();
+            var before = _sut.AuthData!;
+            _auth.AccessLifetime = TimeSpan.FromHours(24);
+            _lobbyRejectedToken = before.JwtToken;
+            _sut.WebSocketSession.Disconnect(DisconnectionReason.Timeout);
+
+            await _sut.ReconnectIfPossible(new DisconnectionData(DisconnectionReason.Timeout));
+
+            Assert.That(_sut.State, Is.EqualTo(ElympicsState.Connected));
+            Assert.That(_sut.AuthData!.UserId, Is.EqualTo(before.UserId));
+            Assert.That(_sut.AuthData.JwtToken, Is.Not.EqualTo(before.JwtToken));
+            Assert.That(_auth.RefreshCalls, Is.EqualTo(1));
+            Assert.That(_lost, Is.Empty);
+        });
+
+        [UnityTest]
+        public IEnumerator ReconnectKeepsTheCurrentTokenWhenThePlatformIsUnavailable() => UniTask.ToCoroutine(async () =>
+        {
+            _auth.AccessLifetime = TimeSpan.FromSeconds(30);
+            await Connect();
+            var before = _sut.AuthData!;
+            _auth.RefreshFailure = GuestAuthFailure.Unavailable;
+            _sut.WebSocketSession.Disconnect(DisconnectionReason.Timeout);
+
+            await _sut.ReconnectIfPossible(new DisconnectionData(DisconnectionReason.Timeout));
+
+            Assert.That(_sut.State, Is.EqualTo(ElympicsState.Connected));
+            Assert.That(_sut.AuthData!.JwtToken, Is.EqualTo(before.JwtToken));
+            Assert.That(_auth.RefreshCalls, Is.EqualTo(1));
+            Assert.That(_lost, Is.Empty);
+        });
+
+        [UnityTest]
+        public IEnumerator ReconnectSignsOutWhenTheLobbyRejectsAnExpiredTokenThatCouldNotBeRenewed() => UniTask.ToCoroutine(async () =>
+        {
+            _auth.AccessLifetime = TimeSpan.FromMinutes(-1);
+            await Connect();
+            var expired = _sut.AuthData!.JwtToken;
+            _auth.RefreshFailure = GuestAuthFailure.Unavailable;
+            _lobbyRejectedToken = expired;
+            LogAssert.ignoreFailingMessages = true;
+            _sut.WebSocketSession.Disconnect(DisconnectionReason.Timeout);
+
+            await _sut.ReconnectIfPossible(new DisconnectionData(DisconnectionReason.Timeout));
+
+            Assert.That(_auth.RefreshCalls, Is.EqualTo(1));
+            Assert.That(_lobbyAddresses, Has.Count.EqualTo(2));
+            Assert.That(_lobbyAddresses[1], Does.Contain(expired));
+            Assert.That(_sut.State, Is.EqualTo(ElympicsState.Disconnected));
+            Assert.That(_sut.AuthData, Is.Null);
+            Assert.That(_lost, Is.Not.Empty);
+        });
+
+        [UnityTest]
+        public IEnumerator ReconnectFailsWhenRenewalYieldsAnotherUser() => UniTask.ToCoroutine(async () =>
+        {
+            _auth.AccessLifetime = TimeSpan.FromSeconds(30);
+            await Connect();
+            GuestLogin.Client = new FakeGuestAuthClient(Guid.NewGuid());
+            LogAssert.ignoreFailingMessages = true;
+            _sut.WebSocketSession.Disconnect(DisconnectionReason.Timeout);
+
+            await _sut.ReconnectIfPossible(new DisconnectionData(DisconnectionReason.Timeout));
+
+            Assert.That(_sut.State, Is.EqualTo(ElympicsState.Disconnected));
+            Assert.That(_sut.AuthData, Is.Null);
+            Assert.That(_lost, Has.Count.EqualTo(1));
+        });
+
+        [UnityTest]
+        public IEnumerator ReconnectDoesNotRenewATokenGuestLoginDidNotIssue() => UniTask.ToCoroutine(async () =>
+        {
+            var foreign = new AuthData(UserId, GuestTokenFactory.CreateAccessToken(UserId, TimeSpan.FromSeconds(30)), AuthType.ClientSecret);
+            await _sut.ConnectToElympicsAsync(new ConnectionData { Region = new RegionData(Region), AuthFromCacheData = new CachedAuthData(foreign, false) });
+            _sut.WebSocketSession.Disconnect(DisconnectionReason.Timeout);
+
+            await _sut.ReconnectIfPossible(new DisconnectionData(DisconnectionReason.Timeout));
+
+            Assert.That(_sut.State, Is.EqualTo(ElympicsState.Connected));
+            Assert.That(_sut.AuthData, Is.SameAs(foreign));
+            Assert.That(_auth.CreateCalls, Is.Zero);
+            Assert.That(_auth.RefreshCalls, Is.Zero);
         });
 
         [UnityTest]

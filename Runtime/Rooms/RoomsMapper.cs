@@ -58,7 +58,6 @@ namespace ElympicsPlayPad.Rooms
 
         public static MatchDetails Map(this MatchDetailsDto dto) => new(
             dto.MatchedPlayersId,
-            dto.TcpUdpServerAddress,
             dto.WebServerAddress,
             dto.UserSecret,
             dto.GameEngineData,
@@ -66,7 +65,7 @@ namespace ElympicsPlayPad.Rooms
 
         public static MatchDetailsDto Map(this MatchDetails entity) => new(
             entity.MatchedPlayersId,
-            entity.TcpUdpServerAddress,
+            null,
             entity.WebServerAddress,
             entity.UserSecret,
             entity.GameEngineData,

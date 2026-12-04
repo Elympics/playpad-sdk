@@ -29,5 +29,21 @@ namespace ElympicsPlayPad.Editor.Tests
         [TestCase("</script>", ExpectedResult = false)]
         [TestCase("a\nb", ExpectedResult = false)]
         public bool IsSafeTemplateValue(string value) => PlayPadPreProcessBuild.IsSafeTemplateValue(value);
+
+        [TestCase("staging")]
+        [TestCase("production")]
+        [TestCase("prod", TestName = "The old default means production anyway")]
+        [TestCase(" PROD ")]
+        [TestCase("Production")]
+        public void GetLobbyEnvironmentWarningAcceptsProductionAndExactStaging(string environment) =>
+            Assert.That(PlayPadPreProcessBuild.GetLobbyEnvironmentWarning(environment), Is.Null);
+
+        [TestCase("STG", TestName = "The games-build-pipeline default plays on production")]
+        [TestCase("stg")]
+        [TestCase("Staging")]
+        [TestCase(" staging ")]
+        [TestCase("dev")]
+        public void GetLobbyEnvironmentWarningNamesAValueThePageIgnores(string environment) =>
+            Assert.That(PlayPadPreProcessBuild.GetLobbyEnvironmentWarning(environment), Does.Contain($"\"{environment}\"").And.Contain(PlayPadPreProcessBuild.LobbyEnvironment.Variable));
     }
 }

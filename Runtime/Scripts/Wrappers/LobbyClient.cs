@@ -54,6 +54,8 @@ namespace ElympicsPlayPad.Wrappers
         public WebSocketSession WebSocketSession { get; }
         public IRoomsManager RoomsManager { get; }
 
+        private static readonly TimeSpan GuestRenewalMargin = TimeSpan.FromSeconds(60);
+
         private enum LaunchKind
         {
             None,
@@ -67,8 +69,6 @@ namespace ElympicsPlayPad.Wrappers
         private bool _reconnecting;
         private bool _matchmakingCancelRequested;
 
-        private readonly IAuthClient _auth;
-        private readonly string _clientSecret;
         private readonly IAvailableRegionRetriever _regionRetriever;
         private readonly ElympicsMatchLauncher _launcher;
         private readonly ElympicsGameConfig _gameConfig;
@@ -80,16 +80,12 @@ namespace ElympicsPlayPad.Wrappers
             .WithMonitoringEnabled();
 
         public LobbyClient(
-            IAuthClient auth,
-            string clientSecret,
             IAvailableRegionRetriever regionRetriever,
             ElympicsMatchLauncher launcher,
             ElympicsGameConfig gameConfig,
             string lobbyUrl,
             Func<IWebSocketSessionController, WebSocketSession> createSession)
         {
-            _auth = auth;
-            _clientSecret = clientSecret;
             _regionRetriever = regionRetriever;
             _launcher = launcher;
             _gameConfig = gameConfig;
@@ -245,6 +241,7 @@ namespace ElympicsPlayPad.Wrappers
             {
                 logger.LogInfo("Trying to reconnect.");
                 CheckConnectionDataOrThrow(reconnectionData);
+                await RenewExpiringGuestAsync();
                 await Authorize(reconnectionData);
                 var gameData = await ConnectToLobby(reconnectionData);
                 if (gameData is not null)
@@ -275,11 +272,43 @@ namespace ElympicsPlayPad.Wrappers
                 throw new ArgumentNullException(nameof(data), "All data parameters are null");
         }
 
+        private async UniTask RenewExpiringGuestAsync()
+        {
+            if (AuthData is not { } current || !GuestLogin.HasIssued(current))
+                return;
+            try
+            {
+                if (JwtTokenUtil.GetTimeLeft(current.JwtToken) >= GuestRenewalMargin)
+                    return;
+            }
+            catch (Exception e)
+            {
+                _logger.WithMethodName().LogWarning($"Guest token renewal skipped: the token can't be read ({e.GetType().Name}).");
+                return;
+            }
+
+            AuthData renewed;
+            try
+            {
+                renewed = await GuestLogin.GetAuthDataAsync();
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                // The lobby decides whether the current token still works.
+                _logger.WithMethodName().LogWarning($"Guest token renewal failed, reconnecting with the current token: {e.Message}");
+                return;
+            }
+
+            if (renewed.UserId != current.UserId)
+                throw new ElympicsException(GuestLogin.OtherUserRenewalError);
+            AuthData = renewed;
+        }
+
         private async UniTask Authorize(ConnectionData data)
         {
             AuthorizationStrategy strategy = AuthData is not null
-                ? new AuthorizedStrategy(AuthData, _auth, _clientSecret)
-                : new UnauthorizedStrategy(_auth, _clientSecret);
+                ? new AuthorizedStrategy(AuthData)
+                : new UnauthorizedStrategy();
             var result = await strategy.Authorize(data);
             if (result.IsFailure)
                 throw new ElympicsException($"Authentication failed {result.Error}");
@@ -450,9 +479,9 @@ namespace ElympicsPlayPad.Wrappers
                 throw new InvalidOperationException($"The match launcher is {_launcher.State}, so the match found in the room cannot be played.");
             _logger.WithMethodName().LogInfo("Play match.");
             var details = matchData.MatchDetails;
-            var match = new FoundMatch(matchData.MatchId, details.MatchedPlayersId, details.TcpUdpServerAddress, details.WebServerAddress, details.UserSecret,
+            var match = new FoundMatch(matchData.MatchId, details.MatchedPlayersId, details.WebServerAddress, details.UserSecret,
                 details.GameEngineData, details.MatchmakerData, matchData.QueueName, matchData.RegionName);
-            BeginLaunch(LaunchKind.Match, ct => MatchLaunching.LaunchAsync(_launcher, _gameConfig.GameId, _gameConfig.UseWeb, match, AuthData!.UserId, ct));
+            BeginLaunch(LaunchKind.Match, ct => MatchLaunching.LaunchAsync(_launcher, _gameConfig.GameId, match, AuthData!.UserId, ct));
         }
 
         #endregion

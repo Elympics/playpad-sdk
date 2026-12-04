@@ -317,7 +317,7 @@ namespace ElympicsPlayPad.Tests.Lobby.Rooms
 
             var matchData = new MatchDataDto(Guid.Empty,
                 MatchStateDto.Running,
-                new MatchDetailsDto(newMatchmakingState.Users.Select(x => x.User.ToPublicModel().UserId).ToList(), string.Empty, string.Empty, string.Empty, new byte[] { }, new float[] { }),
+                new MatchDetailsDto(newMatchmakingState.Users.Select(x => x.User.ToPublicModel().UserId).ToList(), null, string.Empty, string.Empty, new byte[] { }, new float[] { }),
                 string.Empty);
 
             var newMatchDataState = newMatchmakingState

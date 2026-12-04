@@ -6,8 +6,6 @@
         "Elympics.Editor.UnityCli",
         "Unity.Pipeline.Attributes",
         "GUID:98c20d83c9beb3344bdbd3db8ff8d852",
-        "GUID:b87f80278e7c96a4e97e35027104a010",
-        "Elympics.UniTask",
         "GUID:645313404a2d0c44abd9febb05cd1212"
     ],
     "includePlatforms": [
@@ -18,7 +16,15 @@
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": true,
-    "defineConstraints": [],
-    "versionDefines": [],
+    "defineConstraints": [
+        "ELYMPICS_UNITY_PIPELINE"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.pipeline",
+            "expression": "1.0.0",
+            "define": "ELYMPICS_UNITY_PIPELINE"
+        }
+    ],
     "noEngineReferences": false
 }
