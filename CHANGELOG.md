@@ -1,60 +1,40 @@
 ## [6.0.0](https://github.com/Elympics/playpad-sdk/compare/v5.1.0...v6.0.0) (2026-12-04)
 
 
-### Bug Fixes 🪲
-
-* check the guest token's claims before saving it ([c4efa44](https://github.com/Elympics/playpad-sdk/commit/c4efa44d6f267a926ae0a3eda67bf832d9c44c3a))
-* create a new guest when the platform refuses the refresh token with any 4xx ([acca1eb](https://github.com/Elympics/playpad-sdk/commit/acca1ebe228f65dfd6937211d5a7909dd3a76e04))
-* keep a still-valid guest token when the platform can't refresh it ([1ced6af](https://github.com/Elympics/playpad-sdk/commit/1ced6af05bc903cbff8495d878549ed2d4bd70a4))
-* keep credentials out of PlayPad logs ([e5da657](https://github.com/Elympics/playpad-sdk/commit/e5da657870376dbc5fd666eac97d717739cd213a))
-* keep the stand-in game status out of static state ([7f44588](https://github.com/Elympics/playpad-sdk/commit/7f445881449fb5f32ef2bd24fb6621a6ef32a99b))
-* keep the transport error in a guest auth failure without a response ([de1e5c3](https://github.com/Elympics/playpad-sdk/commit/de1e5c31dbfb93aa87faf83d83945a79f36a51b3))
-* mask credentials in host error details ([891735e](https://github.com/Elympics/playpad-sdk/commit/891735eb017ecb08df7ad47a5bfb81e64ad79872))
-* mask the join token and TURN credentials in host message logs ([86f7311](https://github.com/Elympics/playpad-sdk/commit/86f7311bbdfec0b3517adb4ade24298f94461df4))
-* reconnect with the current guest token when its renewal fails ([0290252](https://github.com/Elympics/playpad-sdk/commit/029025245f2024315a437a8574492533a4a97d29))
-* renew an expired login of the saved guest after a restart ([7ff5573](https://github.com/Elympics/playpad-sdk/commit/7ff5573c664c870667bbe59fd26c64d4541a961d))
-* renew an expiring guest token on lobby reconnect and harden guest login error handling ([6c2b860](https://github.com/Elympics/playpad-sdk/commit/6c2b860de9d89a3664937c8442497c0cd65171b1))
-* say why guest login failed instead of always "unreachable" ([99c8791](https://github.com/Elympics/playpad-sdk/commit/99c879191f9dea49c11f86b4848b669c0367cc13))
-* share one in-flight guest login and update the Project Auditor baseline ([af4e10b](https://github.com/Elympics/playpad-sdk/commit/af4e10b14d9f5261b65991597adb6ec5d6e39af6))
-* show the guest-login message in WebGL players without PlayPad ([1251af2](https://github.com/Elympics/playpad-sdk/commit/1251af2309ddf36ee7c9312e58f6c928dcafbe69))
-* Warn when the ElympicsLobby page will ignore the build's environment ([f4ba300](https://github.com/Elympics/playpad-sdk/commit/f4ba300383cbb92f6e664e6a7e497f7261a9a335))
-
-
-* feat!: make com.unity.pipeline optional, with 1.0 as the minimum for the CLI commands ([1367507](https://github.com/Elympics/playpad-sdk/commit/13675075a2f02889bd9e4dcfa42fa87220cb33a5))
-* feat!: require com.unity.pipeline 1.0 ([d140f58](https://github.com/Elympics/playpad-sdk/commit/d140f58dd03daedb3ab080ff477137ba914f5ea2))
-* feat!: remove the TCP/UDP server address ([eefc6b5](https://github.com/Elympics/playpad-sdk/commit/eefc6b531f694089e4105ddea068700e90557de3))
-* feat!: remove client build and StreamingAssets upload ([f8b42c6](https://github.com/Elympics/playpad-sdk/commit/f8b42c68089f3a34724cc47f73c7006cc82da1c7))
-* feat!: run PlayPad in the Editor without the browser extension ([a9a055c](https://github.com/Elympics/playpad-sdk/commit/a9a055cfd3f44c0a60da9c25c1ae8c0e5d734b24))
-* feat!: log in as a platform guest instead of with a client secret ([eabcd81](https://github.com/Elympics/playpad-sdk/commit/eabcd811f61b6da3f9fe64d51fe0d85d5f1bddf7))
-
-
 ### Features
 
-* pass the join token and per-match ICE servers from the lobby status ([f01cc04](https://github.com/Elympics/playpad-sdk/commit/f01cc049cd6b4ea4ae1b943d4614209414fca56f))
-* read the lobby and auth endpoints from the ElympicsConfig environment ([7a54293](https://github.com/Elympics/playpad-sdk/commit/7a542937e28f610b69cbc5a3b61c305f01867218))
+* Log in as a platform guest instead of with a client secret ([eabcd81](https://github.com/Elympics/playpad-sdk/commit/eabcd811f61b6da3f9fe64d51fe0d85d5f1bddf7))
+* Run PlayPad in the Editor without the browser extension ([a9a055c](https://github.com/Elympics/playpad-sdk/commit/a9a055cfd3f44c0a60da9c25c1ae8c0e5d734b24))
+* Read the lobby and auth endpoints from the ElympicsConfig environment ([7a54293](https://github.com/Elympics/playpad-sdk/commit/7a542937e28f610b69cbc5a3b61c305f01867218))
+* Pass the join token and per-match ICE servers from the lobby status ([f01cc04](https://github.com/Elympics/playpad-sdk/commit/f01cc049cd6b4ea4ae1b943d4614209414fca56f))
 * Update the ElympicsLobby WebGL template to v0.8.0 ([1e08dee](https://github.com/Elympics/playpad-sdk/commit/1e08deece914d69c9c26b36bd05a20aca069c42b))
+* Make com.unity.pipeline optional, with 1.0 as the minimum for the CLI commands ([1367507](https://github.com/Elympics/playpad-sdk/commit/13675075a2f02889bd9e4dcfa42fa87220cb33a5))
+* Remove the TCP/UDP server address ([eefc6b5](https://github.com/Elympics/playpad-sdk/commit/eefc6b531f694089e4105ddea068700e90557de3))
+* Remove client build and StreamingAssets upload ([f8b42c6](https://github.com/Elympics/playpad-sdk/commit/f8b42c68089f3a34724cc47f73c7006cc82da1c7))
+
+
+### Bug Fixes 🪲
+
+* Keep credentials out of PlayPad logs ([e5da657](https://github.com/Elympics/playpad-sdk/commit/e5da657870376dbc5fd666eac97d717739cd213a))
+* Mask credentials in host error details ([891735e](https://github.com/Elympics/playpad-sdk/commit/891735eb017ecb08df7ad47a5bfb81e64ad79872))
+* Keep the stand-in game status of offline game modes out of static state ([7f44588](https://github.com/Elympics/playpad-sdk/commit/7f445881449fb5f32ef2bd24fb6621a6ef32a99b))
+* Warn when the ElympicsLobby page will ignore the build's environment ([f4ba300](https://github.com/Elympics/playpad-sdk/commit/f4ba300383cbb92f6e664e6a7e497f7261a9a335))
 
 
 ### Performance Improvements 🚀
 
-* rank regions from the fetched region list ([5733c58](https://github.com/Elympics/playpad-sdk/commit/5733c583cbb27bfcf5809fa47f5b156604e79118))
+* Rank regions from the fetched region list ([5733c58](https://github.com/Elympics/playpad-sdk/commit/5733c583cbb27bfcf5809fa47f5b156604e79118))
 
 
 ### BREAKING CHANGES :warning:
 
-* PlayPad no longer installs com.unity.pipeline. Games that use the PlayPad CLI commands or other unity command tooling must add "com.unity.pipeline": "1.0.0" (or newer) to their Packages/manifest.json. Pipeline 1.0 needs Elympics SDK 0.31.0 or newer.
-* com.unity.pipeline 1.0.0 is the minimum.
+* Require Elympics 0.31.0 ([7a54293](https://github.com/Elympics/playpad-sdk/commit/7a542937e28f610b69cbc5a3b61c305f01867218)). See the Elympics 0.31.0 changelog for its breaking changes.
+* Client-secret login and ELYMPICS_CLIENT_SECRET are no longer used. The Editor and standalone players log in as platform guests, and ELYMPICS_GUEST_SLOT separates players on one machine. Existing client-secret identities are not migrated: each machine and slot becomes a new platform guest.
+* The PlayPad browser extension transport is removed. The Editor and players built with ELYMPICS_DISABLE_PLAYPAD fall back to built-in standalone communicators; use a PlayPadMockConfiguration to replace any of them. The "PlayPad Extension Installation Window" and "ClearAuth" menu items are gone.
+* PlayPad no longer installs com.unity.pipeline. Games that use the PlayPad CLI commands or other unity command tooling must add "com.unity.pipeline": "1.0.0" (or newer) to their Packages/manifest.json.
 * MatchDetails.TcpUdpServerAddress and FoundMatch.TcpUdpServerAddress are removed, MatchDetails' constructor loses that parameter, and the WebGL external lobby status no longer reads tcpUdpServerAddress.
-* removed the client build and StreamingAssets upload
-sections of the Manage Games window and the playpad_upload_client_build
-and playpad_upload_streaming_assets CLI commands, because developer
-accounts no longer exist.
-* the PlayPad browser extension transport is removed. The
-Editor and players built with ELYMPICS_DISABLE_PLAYPAD fall back to built-in
-standalone communicators; use a PlayPadMockConfiguration to replace any of
-them. The "PlayPad Extension Installation Window" and "ClearAuth" menu items
-are gone.
-* client-secret login and ELYMPICS_CLIENT_SECRET are no longer used; standalone and Editor log in as platform guests; ELYMPICS_GUEST_SLOT separates players on one machine. Existing client-secret identities are not migrated: each machine and slot becomes a new platform guest.
+* The client build and StreamingAssets upload sections of the Manage Games window and the playpad_upload_client_build and playpad_upload_streaming_assets CLI commands are removed, because developer accounts no longer exist.
+* The public Rooms models no longer carry MessagePack attributes ([ea13332](https://github.com/Elympics/playpad-sdk/commit/ea13332802b3558745865ccd2653009c28243082)), and the Rooms assembly no longer references Elympics.MessagePack.Annotations.
 
 
 
