@@ -5,7 +5,7 @@
 
 * Log in as a platform guest instead of with a client secret ([eabcd81](https://github.com/Elympics/playpad-sdk/commit/eabcd811f61b6da3f9fe64d51fe0d85d5f1bddf7))
 * Run PlayPad in the Editor without the browser extension ([a9a055c](https://github.com/Elympics/playpad-sdk/commit/a9a055cfd3f44c0a60da9c25c1ae8c0e5d734b24))
-* Read the lobby and auth endpoints from the ElympicsConfig environment ([7a54293](https://github.com/Elympics/playpad-sdk/commit/7a542937e28f610b69cbc5a3b61c305f01867218))
+* Take the lobby and platform endpoints from the Elympics SDK, which sets them in Preferences > Elympics in the Editor and by launch parameters in builds ([7a54293](https://github.com/Elympics/playpad-sdk/commit/7a542937e28f610b69cbc5a3b61c305f01867218))
 * Pass the join token and per-match ICE servers from the lobby status ([f01cc04](https://github.com/Elympics/playpad-sdk/commit/f01cc049cd6b4ea4ae1b943d4614209414fca56f))
 * Update the ElympicsLobby WebGL template to v0.8.0 ([1e08dee](https://github.com/Elympics/playpad-sdk/commit/1e08deece914d69c9c26b36bd05a20aca069c42b))
 * Make com.unity.pipeline optional, with 1.0 as the minimum for the CLI commands ([1367507](https://github.com/Elympics/playpad-sdk/commit/13675075a2f02889bd9e4dcfa42fa87220cb33a5))
@@ -15,8 +15,7 @@
 
 ### Bug Fixes 🪲
 
-* Keep credentials out of PlayPad logs ([e5da657](https://github.com/Elympics/playpad-sdk/commit/e5da657870376dbc5fd666eac97d717739cd213a))
-* Mask credentials in host error details ([891735e](https://github.com/Elympics/playpad-sdk/commit/891735eb017ecb08df7ad47a5bfb81e64ad79872))
+* Keep credentials out of PlayPad logs and host error details ([e5da657](https://github.com/Elympics/playpad-sdk/commit/e5da657870376dbc5fd666eac97d717739cd213a), [891735e](https://github.com/Elympics/playpad-sdk/commit/891735eb017ecb08df7ad47a5bfb81e64ad79872))
 * Keep the stand-in game status of offline game modes out of static state ([7f44588](https://github.com/Elympics/playpad-sdk/commit/7f445881449fb5f32ef2bd24fb6621a6ef32a99b))
 * Warn when the ElympicsLobby page will ignore the build's environment ([f4ba300](https://github.com/Elympics/playpad-sdk/commit/f4ba300383cbb92f6e664e6a7e497f7261a9a335))
 
