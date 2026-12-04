@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js
 {
-    /// <summary>The browser extension transport saved its authorization in PlayerPrefs. Nothing reads it any more.</summary>
+    /// <summary>PlayerPrefs keys of the authorization saved by the removed browser extension transport; nothing reads them.</summary>
     internal static class LegacyExtensionAuthentication
     {
         internal static readonly string[] Keys =

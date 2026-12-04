@@ -24,7 +24,7 @@ namespace ElympicsPlayPad.Tests
         public void TearDown() => Object.DestroyImmediate(_gameObject);
 
         [UnityTest]
-        public IEnumerator GameStatusIsAlwaysPlayable() => UniTask.ToCoroutine(async () =>
+        public IEnumerator ReportTheGameStatusAsAlwaysPlayable() => UniTask.ToCoroutine(async () =>
         {
             var sut = _gameObject.AddComponent<StandaloneGameStatusCommunicator>();
 
@@ -36,7 +36,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [Test]
-        public void GameStatusNeverRaisesPlayStatusUpdated()
+        public void RaiseNoPlayStatusUpdatedFromTheGameStatus()
         {
             var sut = _gameObject.AddComponent<StandaloneGameStatusCommunicator>();
             var raised = false;
@@ -54,7 +54,7 @@ namespace ElympicsPlayPad.Tests
         }
 
         [UnityTest]
-        public IEnumerator LobbyOffersNoMatch() => UniTask.ToCoroutine(async () =>
+        public IEnumerator OfferNoMatchFromTheLobby() => UniTask.ToCoroutine(async () =>
         {
             var sut = _gameObject.AddComponent<StandaloneLobbyCommunicator>();
             var raised = false;
@@ -68,7 +68,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [Test]
-        public void LobbyPlayMatchOnlyLogs()
+        public void LogOnlyFromLobbyPlayMatch()
         {
             var sut = _gameObject.AddComponent<StandaloneLobbyCommunicator>();
 
@@ -77,7 +77,7 @@ namespace ElympicsPlayPad.Tests
         }
 
         [Test]
-        public void WebCommunicatorRejectsNullAndRelativeUrls()
+        public void RejectNullAndRelativeUrlsInTheWebCommunicator()
         {
             var sut = new StandaloneWebCommunicator();
 

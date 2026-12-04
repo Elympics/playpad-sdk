@@ -51,7 +51,7 @@ namespace ElympicsPlayPad.Tests
         }
 
         [UnityTest]
-        public IEnumerator EveryCommunicatorFallsBackToTheStandaloneOneWithoutAMockConfiguration()
+        public IEnumerator FallBackToTheStandaloneCommunicatorsWithoutAMockConfiguration()
         {
             yield return InstantiatePrefab(useMockConfiguration: false);
 
@@ -64,7 +64,7 @@ namespace ElympicsPlayPad.Tests
         }
 
         [UnityTest]
-        public IEnumerator MockConfigurationCommunicatorsWinAndTheRestFallBack()
+        public IEnumerator PreferMockConfigurationCommunicatorsAndFallBackForTheRest()
         {
             _mocks = new GameObject("PlayPadMocks");
             var gameStatus = _mocks.AddComponent<StubGameStatusCommunicator>();
@@ -82,7 +82,7 @@ namespace ElympicsPlayPad.Tests
         }
 
         [UnityTest]
-        public IEnumerator DisabledMockConfigurationIsIgnored()
+        public IEnumerator IgnoreADisabledMockConfiguration()
         {
             _mocks = new GameObject("PlayPadMocks");
             var lobby = _mocks.AddComponent<StubLobbyCommunicator>();
@@ -96,7 +96,7 @@ namespace ElympicsPlayPad.Tests
         }
 
         [UnityTest]
-        public IEnumerator StartupDeletesTheExtensionAuthenticationKeys()
+        public IEnumerator DeleteTheExtensionAuthenticationKeysAtStartup()
         {
             foreach (var key in LegacyExtensionAuthentication.Keys)
                 PlayerPrefs.SetString(key, "stale");

@@ -119,7 +119,7 @@ namespace ElympicsPlayPad.Tests.Lobby
         #region Connection
 
         [UnityTest]
-        public IEnumerator GuestLoginConnects() => UniTask.ToCoroutine(async () =>
+        public IEnumerator ConnectWithGuestLogin() => UniTask.ToCoroutine(async () =>
         {
             await Connect();
 
@@ -149,7 +149,7 @@ namespace ElympicsPlayPad.Tests.Lobby
         });
 
         [UnityTest]
-        public IEnumerator ExpiredGuestLoginWithAutoRetryUsesTheAuthService() => UniTask.ToCoroutine(async () =>
+        public IEnumerator UseTheAuthServiceForAnExpiredGuestLoginWithAutoRetry() => UniTask.ToCoroutine(async () =>
         {
             _auth.AccessLifetime = TimeSpan.FromMinutes(-1);
             var cached = await GuestLogin.GetAuthDataAsync();
@@ -163,7 +163,7 @@ namespace ElympicsPlayPad.Tests.Lobby
         });
 
         [UnityTest]
-        public IEnumerator ExpiredForeignLoginWithAutoRetryFails() => UniTask.ToCoroutine(async () =>
+        public IEnumerator FailAnExpiredForeignLoginWithAutoRetry() => UniTask.ToCoroutine(async () =>
         {
             var cached = new AuthData(UserId, GuestTokenFactory.ExpiredToken, AuthType.ClientSecret);
             LogAssert.ignoreFailingMessages = true;
@@ -272,7 +272,7 @@ namespace ElympicsPlayPad.Tests.Lobby
             await _sut.ReconnectIfPossible(new DisconnectionData(DisconnectionReason.Timeout));
 
             Assert.That(_sut.State, Is.EqualTo(ElympicsState.Connected));
-            Assert.That(_sut.AuthData, Is.SameAs(before));
+            Assert.That(_sut.AuthData!.JwtToken, Is.EqualTo(before.JwtToken));
             Assert.That(_auth.RefreshCalls, Is.EqualTo(1));
             Assert.That(_lost, Is.Empty);
         });

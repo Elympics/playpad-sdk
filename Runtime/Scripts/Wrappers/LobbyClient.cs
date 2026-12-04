@@ -300,7 +300,7 @@ namespace ElympicsPlayPad.Wrappers
             }
 
             if (renewed.UserId != current.UserId)
-                throw new ElympicsException("JWT token has expired and the saved guest is a different user; sign in again.");
+                throw new ElympicsException(GuestLogin.OtherUserRenewalError);
             AuthData = renewed;
         }
 

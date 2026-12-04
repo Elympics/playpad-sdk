@@ -34,7 +34,7 @@ namespace ElympicsPlayPad.Tests
             AsyncAsserts.AssertThrowsAsync<ElympicsException>(async () => _ = await GuestLogin.GetAuthDataAsync());
 
         [UnityTest]
-        public IEnumerator ValidStoredTokenIsUsedWithoutAnyRequest() => UniTask.ToCoroutine(async () =>
+        public IEnumerator UseAValidStoredTokenWithoutAnyRequest() => UniTask.ToCoroutine(async () =>
         {
             var token = Client.CreateAccessToken(TimeSpan.FromHours(1));
             _scope.SaveTokens(token, "stored-refresh");
@@ -49,7 +49,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator ExpiredStoredTokenIsRefreshed() => UniTask.ToCoroutine(async () =>
+        public IEnumerator RefreshAnExpiredStoredToken() => UniTask.ToCoroutine(async () =>
         {
             _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(-1)), "stored-refresh");
 
@@ -62,7 +62,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator ConcurrentLoginsShareOneRefresh() => UniTask.ToCoroutine(async () =>
+        public IEnumerator ShareOneRefreshBetweenConcurrentLogins() => UniTask.ToCoroutine(async () =>
         {
             _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(-1)), "stored-refresh");
             Client.Gate = new UniTaskCompletionSource();
@@ -78,7 +78,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator ConcurrentLoginsWithNothingStoredCreateOneGuest() => UniTask.ToCoroutine(async () =>
+        public IEnumerator CreateOneGuestForConcurrentLoginsWithNothingStored() => UniTask.ToCoroutine(async () =>
         {
             Client.Gate = new UniTaskCompletionSource();
 
@@ -92,7 +92,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator CancelledCallerDoesNotCancelTheSharedLogin() => UniTask.ToCoroutine(async () =>
+        public IEnumerator KeepTheSharedLoginRunningWhenACallerCancels() => UniTask.ToCoroutine(async () =>
         {
             Client.Gate = new UniTaskCompletionSource();
             using var cts = new System.Threading.CancellationTokenSource();
@@ -110,7 +110,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator TokenWithLessThanFiveMinutesLeftIsRefreshed() => UniTask.ToCoroutine(async () =>
+        public IEnumerator RefreshATokenWithLessThanFiveMinutesLeft() => UniTask.ToCoroutine(async () =>
         {
             _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(4)), "stored-refresh");
 
@@ -120,7 +120,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator RotatedTokensAreSavedAtOnce() => UniTask.ToCoroutine(async () =>
+        public IEnumerator SaveRotatedTokensAtOnce() => UniTask.ToCoroutine(async () =>
         {
             _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(-1)), "stored-refresh");
 
@@ -131,7 +131,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator RejectedRefreshCreatesANewGuest() => UniTask.ToCoroutine(async () =>
+        public IEnumerator CreateANewGuestWhenTheRefreshIsRejected() => UniTask.ToCoroutine(async () =>
         {
             _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(-1)), "used-refresh");
             Client.RefreshFailure = GuestAuthFailure.Rejected;
@@ -145,7 +145,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator MissingRefreshTokenCreatesANewGuest() => UniTask.ToCoroutine(async () =>
+        public IEnumerator CreateANewGuestWithoutARefreshToken() => UniTask.ToCoroutine(async () =>
         {
             _scope.SaveTokens(Client.CreateAccessToken(TimeSpan.FromMinutes(-1)), string.Empty);
 
@@ -156,7 +156,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator NothingStoredCreatesAndSavesAGuest() => UniTask.ToCoroutine(async () =>
+        public IEnumerator CreateAndSaveAGuestWhenNothingIsStored() => UniTask.ToCoroutine(async () =>
         {
             var authData = await GuestLogin.GetAuthDataAsync();
 
@@ -166,7 +166,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator MalformedStoredTokenIsReplaced() => UniTask.ToCoroutine(async () =>
+        public IEnumerator ReplaceAMalformedStoredToken() => UniTask.ToCoroutine(async () =>
         {
             _scope.SaveTokens("not-a-jwt", string.Empty);
 
@@ -177,7 +177,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator UnreadableStoredTokenWithLifetimeLeftIsClearedAndReplaced() => UniTask.ToCoroutine(async () =>
+        public IEnumerator ClearAndReplaceAnUnreadableStoredTokenWithLifetimeLeft() => UniTask.ToCoroutine(async () =>
         {
             var unreadable = GuestTokenFactory.CreateAccessToken(UserId, TimeSpan.FromHours(1), authType: "unknown-auth-type");
             _scope.SaveTokens(unreadable, "stored-refresh");
@@ -191,7 +191,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator UnavailablePlatformOnRefreshThrowsWithoutCreatingAGuest() => UniTask.ToCoroutine(async () =>
+        public IEnumerator ThrowWithoutCreatingAGuestWhenAnExpiredTokenCannotBeRefreshed() => UniTask.ToCoroutine(async () =>
         {
             var expired = Client.CreateAccessToken(TimeSpan.FromMinutes(-1));
             _scope.SaveTokens(expired, "stored-refresh");
@@ -207,7 +207,22 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator RejectedCreateThrowsWithTheReasonAndSavesNothing() => UniTask.ToCoroutine(async () =>
+        public IEnumerator UseTheStoredTokenUntilItExpiresWhenTheRefreshIsUnavailable() => UniTask.ToCoroutine(async () =>
+        {
+            var stored = Client.CreateAccessToken(TimeSpan.FromMinutes(4));
+            _scope.SaveTokens(stored, "stored-refresh");
+            Client.RefreshFailure = GuestAuthFailure.Unavailable;
+
+            var authData = await GuestLogin.GetAuthDataAsync();
+
+            Assert.That(authData.JwtToken, Is.EqualTo(stored));
+            Assert.That(Client.RefreshCalls, Is.EqualTo(1));
+            Assert.That(Client.CreateCalls, Is.Zero);
+            Assert.That(PlayerPrefs.GetString(_scope.GetRefreshTokenKey()), Is.EqualTo("stored-refresh"));
+        });
+
+        [UnityTest]
+        public IEnumerator ThrowTheReasonAndSaveNothingWhenCreateIsRejected() => UniTask.ToCoroutine(async () =>
         {
             Client.CreateFailure = GuestAuthFailure.Rejected;
 
@@ -218,7 +233,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator UnavailablePlatformOnCreateThrowsAndSavesNothing() => UniTask.ToCoroutine(async () =>
+        public IEnumerator ThrowAndSaveNothingWhenCreateIsUnavailable() => UniTask.ToCoroutine(async () =>
         {
             Client.CreateFailure = GuestAuthFailure.Unavailable;
 
@@ -229,7 +244,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator TokenWithUnexpectedAuthTypeThrowsAndSavesNothing() => UniTask.ToCoroutine(async () =>
+        public IEnumerator ThrowAndSaveNothingForATokenWithAnUnexpectedAuthType() => UniTask.ToCoroutine(async () =>
         {
             Client.AuthTypeClaim = "guest";
 
@@ -241,7 +256,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator MalformedTokenThrowsTheInvalidClaimErrorAndSavesNothing() => UniTask.ToCoroutine(async () =>
+        public IEnumerator ThrowTheInvalidClaimErrorAndSaveNothingForAMalformedToken() => UniTask.ToCoroutine(async () =>
         {
             Client.AccessTokenOverride = "not-a-jwt";
 
@@ -252,7 +267,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator TokenWithoutUserIdThrowsAndSavesNothing() => UniTask.ToCoroutine(async () =>
+        public IEnumerator ThrowAndSaveNothingForATokenWithoutAUserId() => UniTask.ToCoroutine(async () =>
         {
             Client.IncludeUserId = false;
 
@@ -264,7 +279,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator TokensAreSeparatedByPlatformHostAndPort() => UniTask.ToCoroutine(async () =>
+        public IEnumerator SeparateTokensByPlatformHostAndPort() => UniTask.ToCoroutine(async () =>
         {
             var first = await GuestLogin.GetAuthDataAsync();
 
@@ -280,7 +295,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator TokensAreSeparatedBySlot() => UniTask.ToCoroutine(async () =>
+        public IEnumerator SeparateTokensBySlot() => UniTask.ToCoroutine(async () =>
         {
             var defaultGuest = await GuestLogin.GetAuthDataAsync();
             _scope.SetSlot("3");
@@ -292,7 +307,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator NewSlotSavesNothing() => UniTask.ToCoroutine(async () =>
+        public IEnumerator SaveNothingForTheNewSlot() => UniTask.ToCoroutine(async () =>
         {
             _scope.SetSlot(GuestLogin.NewSlot);
 
@@ -307,7 +322,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator NewSlotKeepsOneGuestForTheSession() => UniTask.ToCoroutine(async () =>
+        public IEnumerator KeepOneGuestForTheSessionInTheNewSlot() => UniTask.ToCoroutine(async () =>
         {
             _scope.SetSlot(GuestLogin.NewSlot);
 
@@ -319,7 +334,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator LegacyClientSecretKeyIsDeleted() => UniTask.ToCoroutine(async () =>
+        public IEnumerator DeleteTheLegacyClientSecretKey() => UniTask.ToCoroutine(async () =>
         {
             PlayerPrefs.SetString("Elympics/AuthToken", Guid.NewGuid().ToString());
 
@@ -331,7 +346,7 @@ namespace ElympicsPlayPad.Tests
         private static ConnectionData CreateCachedLogin(AuthData cached) => new() { AuthFromCacheData = new CachedAuthData(cached, autoRetryIfExpired: true) };
 
         [UnityTest]
-        public IEnumerator ExpiredLoginOfTheSavedGuestIsRenewedAfterARestart() => UniTask.ToCoroutine(async () =>
+        public IEnumerator RenewTheSavedGuestsExpiredLoginAfterARestart() => UniTask.ToCoroutine(async () =>
         {
             Client.AccessLifetime = TimeSpan.FromMinutes(-1);
             var expired = await GuestLogin.GetAuthDataAsync();
@@ -348,7 +363,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator ExpiredLoginOfAnotherUserIsNotRenewedAfterARestart() => UniTask.ToCoroutine(async () =>
+        public IEnumerator RefuseToRenewAnotherUsersExpiredLoginAfterARestart() => UniTask.ToCoroutine(async () =>
         {
             _ = await GuestLogin.GetAuthDataAsync();
             GuestLogin.ResetState();
@@ -364,7 +379,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator RenewalThatSwitchesToAnotherUserIsRejected() => UniTask.ToCoroutine(async () =>
+        public IEnumerator RejectARenewalThatSwitchesToAnotherUser() => UniTask.ToCoroutine(async () =>
         {
             Client.AccessLifetime = TimeSpan.FromMinutes(-1);
             var expired = await GuestLogin.GetAuthDataAsync();
@@ -378,7 +393,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator HasIssuedRecognizesTheLastIssuedAndSavedGuestTokens() => UniTask.ToCoroutine(async () =>
+        public IEnumerator RecognizeTheLastIssuedAndSavedGuestTokensInHasIssued() => UniTask.ToCoroutine(async () =>
         {
             var foreign = new AuthData(UserId, GuestTokenFactory.NonExpiringToken, AuthType.ClientSecret);
             Assert.That(GuestLogin.HasIssued(foreign), Is.False);

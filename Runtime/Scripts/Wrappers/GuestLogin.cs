@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Elympics;
+using Elympics.Core.Logger;
 using Elympics.Cysharp.Threading.Tasks;
 using Elympics.Models.Authentication;
 using ElympicsPlayPad.Auth;
@@ -24,6 +25,7 @@ namespace ElympicsPlayPad.Wrappers
         internal const string NewSlot = "new";
         internal const string DefaultSlot = "default";
         internal const string KeyPrefix = "Elympics/Guest/";
+        internal const string OtherUserRenewalError = "JWT token has expired and the saved guest is a different user; sign in again.";
 
         private const string LegacyKeyBase = "Elympics/AuthToken";
         private const string AccessTokenKeySuffix = "AccessToken";
@@ -126,7 +128,15 @@ namespace ElympicsPlayPad.Wrappers
                     if (refreshed.IsSuccess)
                         return SaveAndCreateAuthData(refreshed.Value, keyBase, isSaved);
                     if (refreshed.Error.Failure == GuestAuthFailure.Unavailable)
+                    {
+                        if (!IsExpired(current.AccessToken) && TryCreateAuthData(current.AccessToken, out var stillValid))
+                        {
+                            ElympicsLogger.LogWarning($"Guest token refresh failed ({refreshed.Error.Reason}); using the stored token until it expires.");
+                            return stillValid;
+                        }
                         throw CreateUnreachableException(platformUri, refreshed.Error.Reason);
+                    }
+                    ElympicsLogger.LogWarning($"{platformUri.Host} refused the saved guest's refresh token ({refreshed.Error.Reason}); logging in as a new guest.");
                 }
             }
 
@@ -221,6 +231,18 @@ namespace ElympicsPlayPad.Wrappers
             catch (Exception)
             {
                 return false;
+            }
+        }
+
+        private static bool IsExpired(string accessToken)
+        {
+            try
+            {
+                return JwtTokenUtil.IsJwtExpired(accessToken);
+            }
+            catch (Exception)
+            {
+                return true;
             }
         }
 

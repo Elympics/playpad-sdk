@@ -27,7 +27,7 @@ namespace ElympicsPlayPad.Tests
         private static ConnectionData CreateCachedLogin(AuthData cached, bool autoRetry) => new() { AuthFromCacheData = new CachedAuthData(cached, autoRetry) };
 
         [UnityTest]
-        public IEnumerator ExpiredTokenIssuedByGuestLoginIsRefreshedWithAutoRetry() => UniTask.ToCoroutine(async () =>
+        public IEnumerator RefreshAnExpiredGuestLoginTokenWithAutoRetry() => UniTask.ToCoroutine(async () =>
         {
             _scope.Client.AccessLifetime = TimeSpan.FromMinutes(-1);
             var expired = await GuestLogin.GetAuthDataAsync();
@@ -41,7 +41,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator ExpiredTokenIssuedByGuestLoginFailsWithoutAutoRetry() => UniTask.ToCoroutine(async () =>
+        public IEnumerator FailAnExpiredGuestLoginTokenWithoutAutoRetry() => UniTask.ToCoroutine(async () =>
         {
             _scope.Client.AccessLifetime = TimeSpan.FromMinutes(-1);
             var expired = await GuestLogin.GetAuthDataAsync();
@@ -54,7 +54,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator ExpiredTokenFromElsewhereFailsEvenWithAutoRetry() => UniTask.ToCoroutine(async () =>
+        public IEnumerator FailAnExpiredTokenFromElsewhereEvenWithAutoRetry() => UniTask.ToCoroutine(async () =>
         {
             _ = await GuestLogin.GetAuthDataAsync();
             var foreign = new AuthData(UserId, GuestTokenFactory.ExpiredToken, AuthType.ClientSecret);
@@ -68,7 +68,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator ClientSecretAuthTypeLogsInAsAPlatformGuest() => UniTask.ToCoroutine(async () =>
+        public IEnumerator LogInAsAPlatformGuestForTheClientSecretAuthType() => UniTask.ToCoroutine(async () =>
         {
             var result = await new UnauthorizedStrategy().Authorize(new ConnectionData { AuthType = AuthType.ClientSecret });
 

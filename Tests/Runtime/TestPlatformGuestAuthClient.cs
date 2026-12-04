@@ -59,7 +59,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator Http401IsRejected() => UniTask.ToCoroutine(async () =>
+        public IEnumerator RejectHttp401() => UniTask.ToCoroutine(async () =>
         {
             _web.Error = new ElympicsException("401 - HTTP/1.1 401 Unauthorized\n{\"detail\":\"token-in-body\"}");
 
@@ -71,7 +71,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator NoResponseKeepsTheTransportErrorButNotTheBody() => UniTask.ToCoroutine(async () =>
+        public IEnumerator KeepTheTransportErrorButNotTheBodyWithoutAResponse() => UniTask.ToCoroutine(async () =>
         {
             _web.Error = new ElympicsException("0 - Cannot resolve destination host\nsecret-in-body");
 
@@ -97,11 +97,11 @@ namespace ElympicsPlayPad.Tests
         [TestCase("+400 - Bad Request", true, false)]
         [TestCase("-400 - Bad Request", true, false)]
         [TestCase("4 00 - Bad Request", true, false)]
-        public void FailureIsClassifiedByStatusAndRequest(string message, bool isRefresh, bool expectedRejected) =>
+        public void ClassifyFailuresByStatusAndRequest(string message, bool isRefresh, bool expectedRejected) =>
             Assert.That(PlatformGuestAuthClient.ClassifyFailure(message, isRefresh), Is.EqualTo(expectedRejected ? GuestAuthFailure.Rejected : GuestAuthFailure.Unavailable));
 
         [UnityTest]
-        public IEnumerator Http400OnRefreshIsRejectedWithASafeReason() => UniTask.ToCoroutine(async () =>
+        public IEnumerator RejectHttp400OnRefreshWithASafeReason() => UniTask.ToCoroutine(async () =>
         {
             _web.Error = new ElympicsException("400 - HTTP/1.1 400 Bad Request\n{\"detail\":\"token-in-body\"}");
 
@@ -112,7 +112,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator OtherStatusesAreUnavailable() => UniTask.ToCoroutine(async () =>
+        public IEnumerator TreatOtherStatusesAsUnavailable() => UniTask.ToCoroutine(async () =>
         {
             _web.Error = new ElympicsException("500 - HTTP/1.1 500 Internal Server Error\nbody");
 
@@ -123,7 +123,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator NonNumericStatusGivesAGenericReason() => UniTask.ToCoroutine(async () =>
+        public IEnumerator GiveAGenericReasonForANonNumericStatus() => UniTask.ToCoroutine(async () =>
         {
             _web.Error = new ElympicsException("+400 - body-with-secret");
 
@@ -133,7 +133,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator NetworkErrorIsUnavailable() => UniTask.ToCoroutine(async () =>
+        public IEnumerator TreatANetworkErrorAsUnavailable() => UniTask.ToCoroutine(async () =>
         {
             _web.Error = new ElympicsException("0 - Cannot connect to destination host\n");
 
@@ -143,7 +143,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator ResponseWithoutTokensIsUnavailable() => UniTask.ToCoroutine(async () =>
+        public IEnumerator TreatAResponseWithoutTokensAsUnavailable() => UniTask.ToCoroutine(async () =>
         {
             _web.ResponseJson = "{}";
 
