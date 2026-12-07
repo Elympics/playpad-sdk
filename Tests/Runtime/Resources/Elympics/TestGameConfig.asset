@@ -18,7 +18,6 @@ MonoBehaviour:
   maxPlayers: 2
   gameplayScene: 
   gameplaySceneAsset: {fileID: 0}
-  useWeb: 0
   enableReconnect: 0
   connectionConfig:
     sessionConnectTimeout: 30
@@ -42,7 +41,6 @@ MonoBehaviour:
   predictionLimitInTicks: 25
   detailedNetworkLog: 0
   ipForHalfRemoteMode: 127.0.0.1
-  tcpPortForHalfRemoteMode: 9101
   webPortForHalfRemoteMode: 9102
   recordSnapshots: 0
   snapshotFilePath: 
@@ -53,9 +51,4 @@ MonoBehaviour:
     roomCustomData: []
     customMatchmakingData: []
   testPlayers: []
-  halfRemoteLagConfig:
-    DelayMs: 0
-    PacketLoss: 0
-    JitterMs: 0
-    RandomSeed: 4206969
   reconciliationFrequency: 0

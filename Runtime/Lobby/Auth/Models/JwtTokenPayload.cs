@@ -5,8 +5,7 @@ namespace ElympicsPlayPad.Auth.Models
     [Serializable]
     internal class JwtTokenPayload
     {
-        public string nameId;
-        public string authType;
+        public string nameid;
         public long nbf;
         public long exp;
         public long iat;

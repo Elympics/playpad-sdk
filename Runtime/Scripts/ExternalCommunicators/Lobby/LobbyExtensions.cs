@@ -10,7 +10,7 @@ namespace ElympicsPlayPad.ExternalCommunicators.Lobby
     {
         public static LobbyInfo ToLobbyInfo(this LobbyStatusResponse lobbyResponse)
         {
-            var isMatchReady = !string.IsNullOrEmpty(lobbyResponse.tcpUdpServerAddress) && !string.IsNullOrEmpty(lobbyResponse.webServerAddress);
+            var isMatchReady = !string.IsNullOrEmpty(lobbyResponse.webServerAddress);
 
             return new LobbyInfo
             {
@@ -26,8 +26,8 @@ namespace ElympicsPlayPad.ExternalCommunicators.Lobby
             var gameEngineData = response.gameEngineData ?? Array.Empty<byte>();
             var matchmakerData = response.matchmakerData ?? Array.Empty<float>();
 
-            return new FoundMatch(matchId, matchedPlayers, response.tcpUdpServerAddress, response.webServerAddress, response.userSecret, gameEngineData, matchmakerData,
-                response.queueName, response.regionName);
+            return new FoundMatch(matchId, matchedPlayers, response.webServerAddress, response.userSecret, gameEngineData, matchmakerData,
+                response.queueName, response.regionName, response.joinToken ?? string.Empty, response.iceServers);
         }
     }
 }

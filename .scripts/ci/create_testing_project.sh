@@ -53,9 +53,9 @@ else
 fi
 echo "Using Elympics SDK commit ref: $CI_ELYMPICS_SDK_COMMIT_REF_OVERRIDE"
 mkdir -p "$(dirname "$PACKAGES_MANIFEST_PATH")"
-# Rider: generate_solution_files.sh calls its SyncSolution
+# Rider: generate_solution_files.sh calls its SyncSolution. Pipeline: the optional CLI commands and their tests.
 SDK_URL="$CI_ELYMPICS_SDK_GIT_PATH_OVERRIDE#$CI_ELYMPICS_SDK_COMMIT_REF_OVERRIDE" \
-  yq -n -o json '.dependencies[strenv(ELYMPICS_SDK_PACKAGE_NAME)] = strenv(SDK_URL) | .dependencies."com.unity.ide.rider" = "3.0.39"' \
+  yq -n -o json '.dependencies[strenv(ELYMPICS_SDK_PACKAGE_NAME)] = strenv(SDK_URL) | .dependencies."com.unity.ide.rider" = "3.0.39" | .dependencies."com.unity.pipeline" = "1.0.0"' \
   > "$PACKAGES_MANIFEST_PATH"
 
 echo "Elympics SDK dependency added ✅"

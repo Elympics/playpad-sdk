@@ -17,12 +17,11 @@ Use `.claude/MEMORY.md` as your memory for this package, instead of your local/a
 
 ## Editor CLI commands
 
-`Editor/UnityCli/` is the `ElympicsPlayPad.Editor.UnityCli` assembly: `[CliCommand]`s for `com.unity.pipeline` (a package dependency), built on the SDK's `Elympics.Editor.UnityCli` helpers (`CliRun`, `CliArgs`, `CliWeb`).
+`Editor/UnityCli/` is the `ElympicsPlayPad.Editor.UnityCli` assembly: `[CliCommand]`s for `com.unity.pipeline` (optional, not a package dependency: the assembly, and the CLI tests behind `#if ELYMPICS_UNITY_PIPELINE`, compile only with pipeline 1.0 or newer), built on the SDK's `Elympics.Editor.UnityCli` helpers (`CliRun`, `CliArgs`).
 
 - Commands are `playpad_<verb>_<noun>`, and their methods are named verb-first too:
   - `playpad_get_template_status`, `playpad_install_template`, `playpad_get_template_values`, `playpad_set_template_values` (WebGL template, `PlayPadTemplateCliCommands`).
-  - `playpad_upload_client_build`, `playpad_upload_streaming_assets` (`PlayPadUploadCliCommands`).
-- The Manage Games window sections that do the same uploads are in `Editor/Build/`. The template's `TEMPLATE_*` environment variables and `ELYMPICS_*` custom values are defined once, in `PlayPadPreProcessBuild.TemplateValues`.
+- The template's `TEMPLATE_*` environment variables and `ELYMPICS_*` custom values are defined once, in `PlayPadPreProcessBuild.TemplateValues`.
 - Tests (`Tests/Editor/`, category `UnityCli`) check the error code and the "Fix:" hint with `PlayPadCliAssert.HasCodeAndFix`.
 
 ## Releasing

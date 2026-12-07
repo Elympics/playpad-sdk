@@ -20,7 +20,6 @@ MonoBehaviour:
   gameplaySceneAsset: {fileID: 102900000, guid: fdb2caf0af7f9ad4ca444f6739859556,
     type: 3}
   botsInServer: 1
-  useWeb: 1
   enableReconnect: 0
   connectionConfig:
     sessionConnectTimeout: 15
@@ -49,7 +48,6 @@ MonoBehaviour:
   mode: 1
   halfRemoteMode: 0
   ipForHalfRemoteMode: 127.0.0.1
-  tcpPortForHalfRemoteMode: 9101
   webPortForHalfRemoteMode: 9102
   playerIndexForHalfRemoteMode: 1
   testMatchData:

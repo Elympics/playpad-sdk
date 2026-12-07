@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Elympics;
 using Elympics.Cysharp.Threading.Tasks;
 using Elympics.Models.Authentication;
@@ -36,7 +37,7 @@ namespace ElympicsPlayPad.Tests
             _launcher = Substitute.For<ElympicsMatchLauncher>()
                 .SetupLaunch<OnlineLaunchData>(_ => UniTask.FromResult(ElympicsLaunchResult.Succeeded("launch", GameId, MatchId.ToString())));
 
-            var communicatorInternal = new PlayPadCommunicatorInternal(GameId, true, _launcher);
+            var communicatorInternal = new PlayPadCommunicatorInternal(GameId, _launcher);
             communicatorInternal.Authenticate(new AuthData(UserId, "jwt", AuthType.ClientSecret), "warsaw", false).Forget();
             _sut = new WebGLExternalLobby(Substitute.For<IPlayPadMessagingSystem>(), communicatorInternal);
             _updates = new List<LobbyInfo>();
@@ -55,7 +56,6 @@ namespace ElympicsPlayPad.Tests
                     regionName = "warsaw",
                     gameEngineData = new byte[] { 1 },
                     matchmakerData = new[] { 0.5f },
-                    tcpUdpServerAddress = "1.2.3.4:5678",
                     webServerAddress = "https://gs.example/match",
                     matchedPlayers = new[] { UserId.ToString() },
                 }),
@@ -111,6 +111,26 @@ namespace ElympicsPlayPad.Tests
             _sut.PlayMatch();
 
             _launcher.ReceivedLaunch<OnlineLaunchData>(1, GameId, data => data.MatchId == OtherMatchId);
+        }
+
+        [Test]
+        public void JoinTokenAndIceServersFromTheLobbyStatusReachTheLaunchData()
+        {
+            _sut.OnWebMessage(new WebMessage
+            {
+                type = WebMessageTypes.LobbyStatusUpdated,
+                message = "{\"matchId\":\"" + MatchId + "\",\"userSecret\":\"\",\"webServerAddress\":\"https://gs.example/match\","
+                    + "\"matchedPlayers\":[\"" + UserId + "\"],\"joinToken\":\"join-token\","
+                    + "\"iceServers\":[{\"urls\":[\"turn:turn.example:3478\"],\"username\":\"u\",\"credential\":\"c\"}]}",
+            });
+
+            _sut.PlayMatch();
+
+            _launcher.ReceivedLaunch<OnlineLaunchData>(1, GameId, data => data.JoinToken == "join-token"
+                && data.IceServers is { Count: 1 } servers
+                && servers[0].urls.SequenceEqual(new[] { "turn:turn.example:3478" })
+                && servers[0].username == "u"
+                && servers[0].credential == "c");
         }
     }
 }

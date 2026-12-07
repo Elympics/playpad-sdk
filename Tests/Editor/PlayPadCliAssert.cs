@@ -1,3 +1,4 @@
+#if ELYMPICS_UNITY_PIPELINE
 #nullable enable
 
 using System;
@@ -16,3 +17,4 @@ namespace ElympicsPlayPad.Editor.Tests
         }
     }
 }
+#endif

@@ -7,18 +7,19 @@ namespace ElympicsPlayPad.Auth
 {
     internal static class JwtTokenUtil
     {
-        public static bool IsJwtExpired(string cachedDataJwtToken)
+        public static bool IsJwtExpired(string cachedDataJwtToken) => GetTimeLeft(cachedDataJwtToken) < TimeSpan.Zero;
+
+        public static TimeSpan GetTimeLeft(string jwtToken) => TimeSpan.FromSeconds(ReadPayload(jwtToken).exp - DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+
+        public static JwtTokenPayload ReadPayload(string jwtToken)
         {
-            var split = cachedDataJwtToken.Split('.');
+            var split = jwtToken.Split('.');
             if (split.Length != 3)
                 throw new ArgumentException("Token must consist from 3 delimited by dot parts");
 
             var payloadData = Base64Url.Decode(split[1]);
             var data = Encoding.UTF8.GetString(payloadData);
-            var payload = JsonUtility.FromJson<JwtTokenPayload>(data);
-            return DateTimeOffset.UtcNow.ToUnixTimeSeconds() > payload.exp;
+            return JsonUtility.FromJson<JwtTokenPayload>(data);
         }
     }
 }
-
-

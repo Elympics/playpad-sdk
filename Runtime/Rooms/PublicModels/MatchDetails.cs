@@ -3,18 +3,15 @@
 using System;
 using System.Collections.Generic;
 using Elympics;
-using MessagePack;
 
 namespace ElympicsPlayPad.Rooms.Models
 {
-    [MessagePackObject]
     public record MatchDetails(
-        [property: Key(0)] IReadOnlyList<Guid> MatchedPlayersId,
-        [property: Key(1)] string TcpUdpServerAddress,
-        [property: Key(2)] string WebServerAddress,
-        [property: Key(3)] string UserSecret,
-        [property: Key(4)] byte[] GameEngineData,
-        [property: Key(5)] float[] MatchmakerData)
+        IReadOnlyList<Guid> MatchedPlayersId,
+        string WebServerAddress,
+        string UserSecret,
+        byte[] GameEngineData,
+        float[] MatchmakerData)
     {
         public virtual bool Equals(MatchDetails? other)
         {
@@ -23,7 +20,6 @@ namespace ElympicsPlayPad.Rooms.Models
             if (ReferenceEquals(this, other))
                 return true;
             return MatchedPlayersId.SequenceEqualNullable(other.MatchedPlayersId)
-                && TcpUdpServerAddress == other.TcpUdpServerAddress
                 && WebServerAddress == other.WebServerAddress
                 && UserSecret == other.UserSecret
                 && GameEngineData.SequenceEqualNullable(other.GameEngineData)
@@ -32,7 +28,6 @@ namespace ElympicsPlayPad.Rooms.Models
 
         // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
         public override string ToString() => $"{nameof(MatchedPlayersId)}:{Environment.NewLine}\t{string.Join(Environment.NewLine + "\t", MatchedPlayersId ?? new List<Guid>())}{Environment.NewLine}"
-            + $"{nameof(TcpUdpServerAddress)}:{TcpUdpServerAddress}{Environment.NewLine}"
             + $"{nameof(WebServerAddress)}:{WebServerAddress}{Environment.NewLine}"
             + $"{nameof(GameEngineData)}:{GameEngineData?.Length}{Environment.NewLine}"
             + $"{nameof(MatchmakerData)}:{MatchmakerData?.Length}{Environment.NewLine}";
@@ -41,7 +36,6 @@ namespace ElympicsPlayPad.Rooms.Models
         {
             var hashCode = new HashCode();
             hashCode.Add(MatchedPlayersId.Count);
-            hashCode.Add(TcpUdpServerAddress);
             hashCode.Add(WebServerAddress);
             hashCode.Add(UserSecret);
             hashCode.Add(GameEngineData.Length);

@@ -1,12 +1,12 @@
 {
   "name": "com.daftmobile.elympics-playpad",
-  "version": "5.1.0",
+  "version": "6.0.0",
   "description": "Elympics PlayPad SDK is meant for integration with PlayPad, which is a tool for hosting your games and handling Web3 communication",
   "displayName": "Elympics PlayPad",
   "unity": "6000.3",
   "author": {
     "name": "Elympics",
-    "email": "hello@elympics.cc",
+    "email": "hello@elympics.ai",
     "url": "https://www.elympics.ai/"
   },
   "documentationUrl": "https://docs.elympics.ai/",
@@ -23,8 +23,7 @@
     }
   ],
   "dependencies": {
-    "com.daftmobile.elympics": "0.30.0",
-    "com.unity.pipeline": "0.8.0-exp.1",
+    "com.daftmobile.elympics": "0.31.0",
     "com.unity.modules.unitywebrequesttexture": "1.0.0",
     "com.unity.ugui": "2.0.0"
   }

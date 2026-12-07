@@ -226,7 +226,7 @@ namespace ElympicsPlayPad.Session
         {
             try
             {
-                var availableRegions = await ElympicsRegions.GetAvailableRegions();
+                var availableRegions = await ElympicsRegions.GetAvailableRegionModels();
                 if (availableRegions == null || availableRegions.Count == 0)
                     return string.Empty;
 

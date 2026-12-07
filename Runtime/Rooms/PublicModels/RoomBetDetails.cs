@@ -2,14 +2,11 @@
 
 using System;
 using Elympics.Util;
-using MessagePack;
 
 namespace ElympicsPlayPad.Rooms.Models
 {
-    [MessagePackObject]
-    public record RoomBetDetails([property: Key(0)] string BetValueRaw, [property: Key(1)] RoomCoin Coin, [property: Key(2)] RollingBet? RollingBet)
+    public record RoomBetDetails(string BetValueRaw, RoomCoin Coin, RollingBet? RollingBet)
     {
-        [IgnoreMember]
         public decimal BetValue => RawCoinConverter.FromRaw(BetValueRaw, Coin.Currency.Decimals);
 
         public virtual bool Equals(RoomBetDetails? other) => other != null && BetValueRaw == other.BetValueRaw && Coin.Equals(other.Coin);

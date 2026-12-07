@@ -7,7 +7,6 @@ using Elympics.Cysharp.Threading.Tasks;
 using Elympics;
 using Elympics.Models.Authentication;
 using Elympics.SnapshotAnalysis.Retrievers;
-using ElympicsPlayPad.Auth;
 using ElympicsPlayPad.Auth.Models;
 using ElympicsPlayPad.ExternalCommunicators;
 using ElympicsPlayPad.Lobby;
@@ -64,13 +63,10 @@ namespace ElympicsPlayPad.Wrappers
             var config = ElympicsConfig.Load() ?? throw new InvalidOperationException($"No {nameof(ElympicsConfig)} instance found.");
             var gameConfig = config.GetCurrentGameConfig()
                 ?? throw new InvalidOperationException($"No {nameof(ElympicsGameConfig)} instance found. Make sure {nameof(ElympicsConfig)} is set up correctly.");
-            var parameters = ApplicationParameters.Parameters;
-            var lobbyUrl = parameters.LobbyEndpoint.GetValue(config.GetV2Endpoint("lobby")).GetAbsoluteOrRelativeString().AppendPathSegments(LobbyRoutes.Base).ToString();
+            var lobbyUrl = ElympicsEndpoints.Lobby.AppendPathSegments(LobbyRoutes.Base).ToString();
             var serializerOptions = CreateSerializerOptions();
 
             _client = new LobbyClient(
-                new RemoteAuthClient(ClientSecretAuth.GetAuthUrl(config)),
-                ClientSecretAuth.GetOrCreateClientSecret(),
                 new DefaultRegionRetriever(),
                 ElympicsMatchLauncher.Instance,
                 gameConfig,
