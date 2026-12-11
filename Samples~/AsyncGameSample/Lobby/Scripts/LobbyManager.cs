@@ -23,7 +23,9 @@ namespace ElympicsPlayPad.Samples.AsyncGame
         private void Start()
         {
             // Not FindAnyObjectByType: after a match, the reloaded scene's copy is about to be destroyed.
-            _sessionManager = PlayPadCommunicator.Instance!.SessionManager;
+            var communicator = PlayPadCommunicator.Instance;
+            Assert.IsNotNull(communicator);
+            _sessionManager = communicator.SessionManager;
             Assert.IsNotNull(_sessionManager);
 
             OnLobbySceneLoaded().Forget();

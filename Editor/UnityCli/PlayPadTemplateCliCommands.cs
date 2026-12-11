@@ -57,14 +57,15 @@ namespace ElympicsPlayPad.Editor.UnityCli
             var before = RequireStatus();
             if (before.Action == TemplateAction.KeepCustomized && !force)
                 throw new ElympicsCliException(TemplateCustomized, $"{before.InstalledPath} differs from the version PlayPad installed, so it was left as it is.",
-                    "keep the customized copy, or repeat with --force true to replace it with the package's template "
-                    + "(add --dry_run true first to list the files that would be deleted or overwritten).");
+                    "keep the customized copy, or repeat with --force true to replace it with the package's template; "
+                    + "add --dry_run true to that call first to list the files it would delete or overwrite.");
             if (before.Action == TemplateAction.UpToDate && !force)
                 return CreateResult("up_to_date");
 
             if (before.Action == TemplateAction.Install && !force && IsNonEmptyDirectory(before.InstalledPath))
                 throw new ElympicsCliException(TemplateUnrecognized, $"{before.InstalledPath} isn't empty and has no index.html, so it isn't a template PlayPad can recognise.",
-                    "move or delete the folder, or repeat with --force true to overwrite it with the package's template.");
+                    "move or delete the folder, or repeat with --force true to overwrite it with the package's template; "
+                    + "add --dry_run true to that call first to list the files it would delete or overwrite.");
 
             if (dryRun)
             {
@@ -110,7 +111,7 @@ namespace ElympicsPlayPad.Editor.UnityCli
             + "and report all values like " + PlayPadPreProcessBuild.GetTemplateValuesCommand + ". TEMPLATE_* environment variables still override them in builds.",
             Tags = new[] { "elympics/playpad/template" })]
         public static object SetTemplateValues(
-            [CliArg("environment", "Elympics environment the lobby page plays on: staging or production, exactly. "
+            [CliArg("environment", "Elympics environment the lobby page plays on: staging or production, in any case. "
                 + "The page ignores any other name (stg too) and plays where its Environment menu says, production by default. Builds default to prod.")] string environment = "",
             [CliArg("region", "Elympics region the lobby plays in (" + PlayPadPreProcessBuild.ListRegionsCommand + " lists the game's regions). WebGL builds with the template fail without one.")]
             string region = "",

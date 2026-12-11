@@ -85,7 +85,7 @@ namespace ElympicsPlayPad.Editor.Tests
         }
 
         [Test]
-        public void ForcedDryRunListsWhatItWouldDeleteAndOverwriteWithoutChangingFiles()
+        public void InstallTemplateWithForceAndDryRunListsChangesWithoutMakingThem()
         {
             Write("source/lines.txt", "a\nb");
             _ = PlayPadTemplateCliCommands.InstallTemplate();
@@ -103,10 +103,12 @@ namespace ElympicsPlayPad.Editor.Tests
             Assert.That(Get(result, "overwritten"), Is.EqualTo(new[] { "index.html" }), "A line-ending change alone isn't an overwrite.");
             Assert.That(File.ReadAllText(Installed), Is.EqualTo("edited"));
             Assert.That(File.Exists(Path.Combine(_directory, template + "mine.txt")), Is.True);
+            Assert.That(File.Exists(Path.Combine(_directory, template + "extra/file.txt")), Is.True);
+            Assert.That(File.ReadAllText(Path.Combine(_directory, template + "lines.txt")), Is.EqualTo("a\r\nb"));
         }
 
         [Test]
-        public void DryRunKeepsRefusingACustomizedTemplate()
+        public void InstallTemplateWithDryRunStillRefusesACustomizedTemplate()
         {
             _ = PlayPadTemplateCliCommands.InstallTemplate();
             Write(InstalledIndex, "edited");
