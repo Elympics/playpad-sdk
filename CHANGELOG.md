@@ -10,8 +10,7 @@
 ### Features
 
 * add --dry_run to playpad install_template ([ddfd386](https://github.com/Elympics/playpad-sdk/commit/ddfd3868264e4b252cd159d6ae3296d1fea1ddce))
-* group the PlayPad CLI commands under playpad ([98a9bc4](https://github.com/Elympics/playpad-sdk/commit/98a9bc4c4973b7aa5fa3bd05a091eb7f51068d68))
-* require Elympics 0.31.1 ([0c19d15](https://github.com/Elympics/playpad-sdk/commit/0c19d152b72c2e5c2cf56c0b5046b346773fa8ee))
+* group the PlayPad CLI commands under playpad (requires Elympics 0.31.1) ([98a9bc4](https://github.com/Elympics/playpad-sdk/commit/98a9bc4c4973b7aa5fa3bd05a091eb7f51068d68))
 
 
 
