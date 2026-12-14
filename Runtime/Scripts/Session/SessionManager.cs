@@ -47,6 +47,8 @@ namespace ElympicsPlayPad.Session
         [PublicAPI]
         public string? GameMode { get; private set; }
 
+        private static readonly AuthData OfflineAuthData = new(Guid.Empty, string.Empty, AuthType.None);
+
         [SerializeField] private string fallbackRegion = ElympicsRegions.Warsaw;
 
         private static SessionManager? instance;
@@ -66,7 +68,7 @@ namespace ElympicsPlayPad.Session
         private string? _newRegionChange;
         private IPlayPadMessagingSystem? _playpadMessagingSystem;
 
-        private readonly CancellationTokenSource _sessionManagerToken = new();
+        private CancellationTokenSource _sessionManagerToken = new();
 
         internal void Init(AuthFactory authFactory, IPlayPadMessagingSystem playPadCommunicator)
         {
@@ -114,7 +116,7 @@ namespace ElympicsPlayPad.Session
                 logger.LogInfo($"Handshake info received: IsMobile={handshake.IsMobile}, Environment={handshake.Environment}, LaunchMode={handshake.LaunchMode}, GameMode={gameMode ?? GameModes.Standard}");
                 if (gameMode is not null)
                 {
-                    StartOfflineSession(gameMode, logger);
+                    StartOfflineSession(handshake, gameMode, logger);
                     return;
                 }
                 _initializationStrategy = CreateInitializationStrategy(handshake.LaunchMode);
@@ -140,10 +142,23 @@ namespace ElympicsPlayPad.Session
                 Destroy(gameObject);
         }
 
-        private void StartOfflineSession(string gameMode, LoggerConfig logger)
+        private void StartOfflineSession(HandshakeInfo handshake, string gameMode, LoggerConfig logger)
         {
             GameMode = gameMode;
             IsOffline = true;
+            // No network offline, so an empty host region falls back to the configured one instead of being pinged.
+            // Not authenticated: AuthType.None makes IsAuthorized() false. No wallets, since there is no JWT to read them from.
+            CurrentSession = new SessionInfo(OfflineAuthData,
+                null,
+                null,
+                handshake.Capabilities,
+                handshake.Environment,
+                handshake.IsMobile,
+                string.IsNullOrEmpty(handshake.ClosestRegion) ? fallbackRegion : handshake.ClosestRegion,
+                handshake.FeatureAccess,
+                null,
+                handshake.UserPrefs,
+                handshake.LaunchMode);
             logger.LogInfo($"Offline game mode {gameMode}: skipping authentication.");
             FinishSessionInfoUpdate?.Invoke();
             instance = this;
@@ -266,7 +281,13 @@ namespace ElympicsPlayPad.Session
         }
 
 
-        private void OnAuthDataChanged(AuthData data) => _newAuthDataRequest = data;
+        private void OnAuthDataChanged(AuthData data)
+        {
+            // Offline there is no authenticated session to update.
+            if (IsOffline)
+                return;
+            _newAuthDataRequest = data;
+        }
 
         private UniTask OnAuthChangedWithRegionAsync(AuthData authData, string newRegion)
         {
@@ -289,7 +310,12 @@ namespace ElympicsPlayPad.Session
             }
         }
 
-        private void OnRegionUpdated(string newRegion) => _newRegionChange = newRegion;
+        private void OnRegionUpdated(string newRegion)
+        {
+            if (IsOffline)
+                return;
+            _newRegionChange = newRegion;
+        }
 
         private async UniTask OnRegionUpdatedAsync(string newRegion)
         {
@@ -355,6 +381,11 @@ namespace ElympicsPlayPad.Session
 
         internal void Reset()
         {
+            // Stops the update dispatcher of an earlier online run, so a reused instance doesn't process updates meant for the next run.
+            _sessionManagerToken.Cancel();
+            _sessionManagerToken = new CancellationTokenSource();
+            _newAuthDataRequest = null;
+            _newRegionChange = null;
             instance = null;
             CurrentSession = null;
             IsOffline = false;

@@ -214,10 +214,94 @@ namespace ElympicsPlayPad.Tests
             Assert.AreEqual("onboarding", _sut.GameMode);
             Assert.IsTrue(((ISessionManager)_sut).IsOffline);
             Assert.AreEqual("onboarding", ((ISessionManager)_sut).GameMode);
-            Assert.IsNull(_sut.CurrentSession);
             Assert.AreEqual(1, finishedCount);
             _ = AuthMock.DidNotReceiveWithAnyArgs().Authenticate();
         });
+
+        [UnityTest]
+        public IEnumerator AuthenticateFromExternalAndConnect_OfflineGameMode_SetsUnauthorizedSessionFromHandshake() => UniTask.ToCoroutine(async () =>
+        {
+            _sut.Init(new AuthFactory(), PlaypadCommunicatorMock);
+            SetupHandshakeResult("onboarding", LaunchMode.Gameplay);
+            SessionInfo? sessionAtFinish = null;
+            _sut.FinishSessionInfoUpdate += () => sessionAtFinish = _sut.CurrentSession;
+
+            await _sut.AuthenticateFromExternalAndConnect();
+
+            Assert.IsTrue(sessionAtFinish.HasValue);
+            var session = sessionAtFinish!.Value;
+            CollectionAssert.AreEqual(HandshakeLanguages, session.UserPrefs.Languages);
+            Assert.AreEqual(DefaultEnvironment, session.Environment);
+            Assert.AreEqual(DefaultClosestRegion, session.ClosestRegion);
+            Assert.AreEqual(LaunchMode.Gameplay, session.LaunchMode);
+            Assert.AreEqual(Capabilities.Ethereum, session.Capabilities);
+            Assert.AreEqual(FeatureAccess.Authentication, session.Features);
+            Assert.IsFalse(session.IsMobile);
+            Assert.IsFalse(session.IsAuthorized());
+            Assert.IsFalse(session.IsWallet());
+            Assert.AreEqual(Guid.Empty, session.AuthData.UserId);
+            Assert.AreEqual(string.Empty, session.AuthData.JwtToken);
+            Assert.AreEqual(AuthType.None, session.AuthData.AuthType);
+            Assert.IsNull(session.AccountWallet);
+            Assert.IsNull(session.SignWallet);
+            Assert.IsNull(session.TonWalletAddress);
+        });
+
+        [UnityTest]
+        public IEnumerator AuthenticateFromExternalAndConnect_OfflineGameMode_IgnoresHostAuthAndRegionUpdates() => UniTask.ToCoroutine(async () =>
+        {
+            _sut.Init(new AuthFactory(), PlaypadCommunicatorMock);
+            SetupHandshakeResult("onboarding", LaunchMode.Gameplay);
+            await _sut.AuthenticateFromExternalAndConnect();
+            var updateStarted = false;
+            _sut.StartSessionInfoUpdate += () => updateStarted = true;
+
+            AuthMock.AuthenticationUpdated += Raise.Event<Action<AuthData>>(new AuthData(UserId, _jwtEncoded, AuthType.ClientSecret));
+            AuthMock.RegionUpdated += Raise.Event<Action<string>>("tokio");
+            await UniTask.DelayFrame(5);
+
+            Assert.IsFalse(updateStarted);
+            Assert.IsFalse(_sut.CurrentSession!.Value.IsAuthorized());
+            Assert.IsNull(GetPrivateField("_newAuthDataRequest"));
+            Assert.IsNull(GetPrivateField("_newRegionChange"));
+            Assert.AreEqual(DefaultClosestRegion, _sut.CurrentSession.Value.ClosestRegion);
+        });
+
+        [UnityTest]
+        public IEnumerator AuthenticateFromExternalAndConnect_OfflineGameModeWithEmptyRegion_UsesFallbackRegion() => UniTask.ToCoroutine(async () =>
+        {
+            _sut.Init(new AuthFactory(), PlaypadCommunicatorMock);
+            SetupHandshakeResult("onboarding", LaunchMode.Gameplay, closestRegion: "");
+            const string fallbackRegion = "tokio";
+            typeof(SessionManager).GetField("fallbackRegion", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(_sut, fallbackRegion);
+
+            await _sut.AuthenticateFromExternalAndConnect();
+
+            Assert.AreEqual(fallbackRegion, _sut.CurrentSession!.Value.ClosestRegion);
+        });
+
+        [UnityTest]
+        public IEnumerator Reset_AfterOnlineRun_StopsHandlingHostUpdates() => UniTask.ToCoroutine(async () =>
+        {
+            SetupHandshakeResult("standard", LaunchMode.Lobby | LaunchMode.Gameplay);
+            SetupStandardFlowMocks();
+            await _sut.AuthenticateFromExternalAndConnect();
+            _sut.Reset();
+            var updateStarted = false;
+            _sut.StartSessionInfoUpdate += () => updateStarted = true;
+
+            AuthMock.AuthenticationUpdated += Raise.Event<Action<AuthData>>(new AuthData(UserId, _jwtEncoded, AuthType.ClientSecret));
+            await UniTask.DelayFrame(5);
+
+            Assert.IsFalse(updateStarted);
+        });
+
+        private object GetPrivateField(string name)
+        {
+            var field = typeof(SessionManager).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.IsNotNull(field, name);
+            return field.GetValue(_sut);
+        }
 
         [UnityTest]
         public IEnumerator AuthenticateFromExternalAndConnect_SecondCallAfterOfflineGameMode_Throws() => UniTask.ToCoroutine(async () =>
@@ -241,6 +325,7 @@ namespace ElympicsPlayPad.Tests
             Assert.IsFalse(_sut.IsOffline);
             Assert.IsNull(_sut.GameMode);
             Assert.IsNotNull(_sut.CurrentSession);
+            CollectionAssert.AreEqual(HandshakeLanguages, _sut.CurrentSession!.Value.UserPrefs.Languages);
             _ = AuthMock.Received(1).Authenticate();
         });
 
@@ -270,16 +355,18 @@ namespace ElympicsPlayPad.Tests
             Assert.IsNotNull(_sut.CurrentSession);
         });
 
-        private void SetupHandshakeResult(string gameMode, LaunchMode launchMode) =>
+        private void SetupHandshakeResult(string gameMode, LaunchMode launchMode, string closestRegion = DefaultClosestRegion) =>
             _ = AuthMock.InitializationMessage(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
                 .Returns(UniTask.FromResult(new HandshakeInfo(false,
                     Capabilities.Ethereum,
                     DefaultEnvironment,
-                    DefaultClosestRegion,
+                    closestRegion,
                     FeatureAccess.Authentication,
-                    new UserPrefsInfo(new[] { "en" }),
+                    new UserPrefsInfo(HandshakeLanguages),
                     launchMode,
                     gameMode)));
+
+        private static readonly string[] HandshakeLanguages = { "pl", "en-US" };
 
         private void SetupStandardFlowMocks()
         {
