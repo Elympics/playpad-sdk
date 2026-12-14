@@ -29,8 +29,8 @@ namespace ElympicsPlayPad.Samples.AsyncGame
 
         private bool _hostMatchRequested;
 
-        /// <summary>Without its own lobby (LaunchMode Gameplay), PlayPad gets the match from the web page, which also owns the Play button.</summary>
-        public static bool HostMatchmakes => PlayPadCommunicator.Instance?.SessionManager.CurrentSession is { } session && !session.LaunchMode.HasLobby();
+        /// <summary>Without its own lobby (LaunchMode Gameplay), PlayPad gets the match from the web page, which also owns the Play button. Never true offline.</summary>
+        public static bool HostMatchmakes => PlayPadCommunicator.Instance?.SessionManager is { IsOffline: false, CurrentSession: { } session } && !session.LaunchMode.HasLobby();
 
         private IExternalGameStatusCommunicator PlayStatusCommunicator => PlayPadCommunicator.Instance?.GameStatusCommunicator;
 
