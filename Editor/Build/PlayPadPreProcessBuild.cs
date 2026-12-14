@@ -61,7 +61,18 @@ namespace ElympicsPlayPad.Editor.Build
 
         /// <summary>The template's page plays on the environment it is given only when the name is exactly <c>staging</c> or <c>production</c>.
         /// It ignores any other name and plays where its Environment menu says, production by default.</summary>
-        /// <returns>A warning for a name the page ignores, unless the name means production anyway; otherwise null.</returns>
+        /// <returns><c>staging</c> or <c>production</c> for those names in any case and with surrounding spaces; otherwise <paramref name="environment"/>.</returns>
+        internal static string NormalizeLobbyEnvironment(string environment)
+        {
+            var trimmed = environment.Trim();
+            if (trimmed.Equals("staging", StringComparison.OrdinalIgnoreCase))
+                return "staging";
+            if (trimmed.Equals("production", StringComparison.OrdinalIgnoreCase))
+                return "production";
+            return environment;
+        }
+
+        /// <returns>A warning for a name the page ignores (see <see cref="NormalizeLobbyEnvironment"/>), unless the name means production anyway; otherwise null.</returns>
         internal static string GetLobbyEnvironmentWarning(string environment)
         {
             if (environment is "staging" or "production")
@@ -71,7 +82,7 @@ namespace ElympicsPlayPad.Editor.Build
                 return null;
             return $"The {LobbyEnvironment.Variable} value \"{environment}\" isn't a name the {PlayPadWebGLTemplateInstaller.TemplateName} WebGL template's page knows, "
                 + "so the page ignores it and plays where its Environment menu says, production by default. "
-                + $"Use staging or production exactly ({LobbyEnvironment.CustomValue} in Player Settings, the CLI command {SetTemplateValuesCommand} --environment <name>, "
+                + $"Use staging or production ({LobbyEnvironment.CustomValue} in Player Settings, the CLI command {SetTemplateValuesCommand} --environment <name>, "
                 + $"or the {LobbyEnvironment.Variable} environment variable).";
         }
 
@@ -115,7 +126,7 @@ namespace ElympicsPlayPad.Editor.Build
             var buildIdentifier = RequireSafe(BuildIdentifier, GetEnvOrDefault(BuildIdentifier.Variable, config.GameVersion));
             var protocolVersion = RequireSafe(ProtocolVersion, GetEnvOrDefault(ProtocolVersion.Variable, PlayPadMessagingSystem.ProtocolVersion));
             var queue = RequireSafe(Queue, GetEnvOrCustomValueOrDefault(Queue, DefaultQueue));
-            var environment = RequireSafe(LobbyEnvironment, GetEnvOrCustomValueOrDefault(LobbyEnvironment, DefaultEnvironment));
+            var environment = NormalizeLobbyEnvironment(RequireSafe(LobbyEnvironment, GetEnvOrCustomValueOrDefault(LobbyEnvironment, DefaultEnvironment)));
             if (GetLobbyEnvironmentWarning(environment) is { } environmentWarning)
                 Debug.LogWarning(environmentWarning);
             var region = RequireSafe(Region, RequireRegion(Environment.GetEnvironmentVariable(Region.Variable), PlayerSettings.GetTemplateCustomValue(Region.CustomValue)));

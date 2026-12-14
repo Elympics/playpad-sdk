@@ -18,11 +18,14 @@ namespace ElympicsPlayPad.Samples.AsyncGame
 
         [SerializeField] private GameObject authenticationInProgressScreen;
 
-        private SessionManager _sessionManager;
+        private ISessionManager _sessionManager;
 
         private void Start()
         {
-            _sessionManager = FindAnyObjectByType<SessionManager>();
+            // Not FindAnyObjectByType: after a match, the reloaded scene's copy is about to be destroyed.
+            var communicator = PlayPadCommunicator.Instance;
+            Assert.IsNotNull(communicator);
+            _sessionManager = communicator.SessionManager;
             Assert.IsNotNull(_sessionManager);
 
             OnLobbySceneLoaded().Forget();

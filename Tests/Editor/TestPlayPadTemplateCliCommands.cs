@@ -85,6 +85,38 @@ namespace ElympicsPlayPad.Editor.Tests
         }
 
         [Test]
+        public void InstallTemplateWithForceAndDryRunListsChangesWithoutMakingThem()
+        {
+            Write("source/lines.txt", "a\nb");
+            _ = PlayPadTemplateCliCommands.InstallTemplate();
+            var template = $"templates/{PlayPadWebGLTemplateInstaller.TemplateName}/";
+            Write(template + "index.html", "edited");
+            Write(template + "lines.txt", "a\r\nb");
+            Write(template + "mine.txt", "mine");
+            Write(template + "extra/file.txt", "mine");
+
+            var result = PlayPadTemplateCliCommands.InstallTemplate(force: true, dryRun: true);
+
+            Assert.That(Get(result, "status"), Is.EqualTo("dry_run"));
+            Assert.That(Get(result, "previousAction"), Is.EqualTo("keep_customized"));
+            Assert.That(Get(result, "deleted"), Is.EquivalentTo(new[] { "mine.txt", "extra/" }));
+            Assert.That(Get(result, "overwritten"), Is.EqualTo(new[] { "index.html" }), "A line-ending change alone isn't an overwrite.");
+            Assert.That(File.ReadAllText(Installed), Is.EqualTo("edited"));
+            Assert.That(File.Exists(Path.Combine(_directory, template + "mine.txt")), Is.True);
+            Assert.That(File.Exists(Path.Combine(_directory, template + "extra/file.txt")), Is.True);
+            Assert.That(File.ReadAllText(Path.Combine(_directory, template + "lines.txt")), Is.EqualTo("a\r\nb"));
+        }
+
+        [Test]
+        public void InstallTemplateWithDryRunStillRefusesACustomizedTemplate()
+        {
+            _ = PlayPadTemplateCliCommands.InstallTemplate();
+            Write(InstalledIndex, "edited");
+
+            PlayPadCliAssert.HasCodeAndFix(Assert.Catch(() => PlayPadTemplateCliCommands.InstallTemplate(dryRun: true)), PlayPadTemplateCliCommands.TemplateCustomized);
+        }
+
+        [Test]
         public void InstallTemplateRefusesAnUnrecognisedNonEmptyFolder()
         {
             var other = $"templates/{PlayPadWebGLTemplateInstaller.TemplateName}/other.txt";
