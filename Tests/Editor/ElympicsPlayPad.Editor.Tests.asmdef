@@ -6,6 +6,7 @@
         "UnityEditor.TestRunner",
         "ElympicsPlayPad.Editor",
         "ElympicsPlayPad.Editor.UnityCli",
+        "Unity.Pipeline",
         "GUID:98c20d83c9beb3344bdbd3db8ff8d852",
         "GUID:585823f1028b48089b71446b73cf2285"
     ],
