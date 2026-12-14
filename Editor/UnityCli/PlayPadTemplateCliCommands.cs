@@ -20,6 +20,7 @@ namespace ElympicsPlayPad.Editor.UnityCli
         internal const string TemplateInstallFailed = "ELYMPICS_PLAYPAD_TEMPLATE_INSTALL_FAILED";
         internal const string TemplateValueNotSaved = "ELYMPICS_PLAYPAD_TEMPLATE_VALUE_NOT_SAVED";
         private const string GetTemplateStatusName = "get_template_status";
+        private const string GetTemplateStatusCommand = PlayPadCliNames.Group + " " + GetTemplateStatusName;
 
         [CliCommand(PlayPadCliNames.Group, GetTemplateStatusName,
             "Report the ElympicsLobby WebGL template: whether Assets/WebGLTemplates/ElympicsLobby matches the PlayPad package's copy, "
@@ -127,7 +128,7 @@ namespace ElympicsPlayPad.Editor.UnityCli
                 PlayerSettings.SetTemplateCustomValue(key, trimmed);
                 if (PlayerSettings.GetTemplateCustomValue(key) != trimmed)
                     throw new ElympicsCliException(TemplateValueNotSaved, $"Player Settings didn't keep {key} = \"{trimmed}\".",
-                        $"select the template first (PlayerSettings.WebGL.template = \"{PlayPadPreProcessBuild.ElympicsTemplateName}\"; {PlayPadCliNames.Group} {GetTemplateStatusName} shows it), then retry.");
+                        $"select the template first (PlayerSettings.WebGL.template = \"{PlayPadPreProcessBuild.ElympicsTemplateName}\"; {GetTemplateStatusCommand} shows it), then retry.");
                 changed.Add(value.Key);
             }
             if (changed.Count > 0)
