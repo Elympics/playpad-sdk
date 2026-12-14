@@ -248,7 +248,7 @@ namespace ElympicsPlayPad.Tests
         });
 
         [UnityTest]
-        public IEnumerator OfflineGameMode_HostAuthAndRegionUpdates_AreIgnored() => UniTask.ToCoroutine(async () =>
+        public IEnumerator AuthenticateFromExternalAndConnect_OfflineGameMode_IgnoresHostAuthAndRegionUpdates() => UniTask.ToCoroutine(async () =>
         {
             _sut.Init(new AuthFactory(), PlaypadCommunicatorMock);
             SetupHandshakeResult("onboarding", LaunchMode.Gameplay);
@@ -262,8 +262,46 @@ namespace ElympicsPlayPad.Tests
 
             Assert.IsFalse(updateStarted);
             Assert.IsFalse(_sut.CurrentSession!.Value.IsAuthorized());
+            Assert.IsNull(GetPrivateField("_newAuthDataRequest"));
+            Assert.IsNull(GetPrivateField("_newRegionChange"));
             Assert.AreEqual(DefaultClosestRegion, _sut.CurrentSession.Value.ClosestRegion);
         });
+
+        [UnityTest]
+        public IEnumerator AuthenticateFromExternalAndConnect_OfflineGameModeWithEmptyRegion_UsesFallbackRegion() => UniTask.ToCoroutine(async () =>
+        {
+            _sut.Init(new AuthFactory(), PlaypadCommunicatorMock);
+            SetupHandshakeResult("onboarding", LaunchMode.Gameplay, closestRegion: "");
+            const string fallbackRegion = "tokio";
+            typeof(SessionManager).GetField("fallbackRegion", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(_sut, fallbackRegion);
+
+            await _sut.AuthenticateFromExternalAndConnect();
+
+            Assert.AreEqual(fallbackRegion, _sut.CurrentSession!.Value.ClosestRegion);
+        });
+
+        [UnityTest]
+        public IEnumerator Reset_AfterOnlineRun_StopsHandlingHostUpdates() => UniTask.ToCoroutine(async () =>
+        {
+            SetupHandshakeResult("standard", LaunchMode.Lobby | LaunchMode.Gameplay);
+            SetupStandardFlowMocks();
+            await _sut.AuthenticateFromExternalAndConnect();
+            _sut.Reset();
+            var updateStarted = false;
+            _sut.StartSessionInfoUpdate += () => updateStarted = true;
+
+            AuthMock.AuthenticationUpdated += Raise.Event<Action<AuthData>>(new AuthData(UserId, _jwtEncoded, AuthType.ClientSecret));
+            await UniTask.DelayFrame(5);
+
+            Assert.IsFalse(updateStarted);
+        });
+
+        private object GetPrivateField(string name)
+        {
+            var field = typeof(SessionManager).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance);
+            Assert.IsNotNull(field, name);
+            return field.GetValue(_sut);
+        }
 
         [UnityTest]
         public IEnumerator AuthenticateFromExternalAndConnect_SecondCallAfterOfflineGameMode_Throws() => UniTask.ToCoroutine(async () =>
@@ -317,12 +355,12 @@ namespace ElympicsPlayPad.Tests
             Assert.IsNotNull(_sut.CurrentSession);
         });
 
-        private void SetupHandshakeResult(string gameMode, LaunchMode launchMode) =>
+        private void SetupHandshakeResult(string gameMode, LaunchMode launchMode, string closestRegion = DefaultClosestRegion) =>
             _ = AuthMock.InitializationMessage(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
                 .Returns(UniTask.FromResult(new HandshakeInfo(false,
                     Capabilities.Ethereum,
                     DefaultEnvironment,
-                    DefaultClosestRegion,
+                    closestRegion,
                     FeatureAccess.Authentication,
                     new UserPrefsInfo(HandshakeLanguages),
                     launchMode,

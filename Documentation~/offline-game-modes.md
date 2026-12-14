@@ -20,12 +20,13 @@ A game that doesn't know an offline value should start nothing and log an error.
 - It does not authenticate, look up the region, start matchmaking or the lobby, or watch for authentication changes.
 - `ISessionManager.IsOffline` is `true` and `ISessionManager.GameMode` holds the mode.
 - `CurrentSession` is set before `FinishSessionInfoUpdate`, from the handshake, but it isn't authenticated:
-  - It carries the handshake's `UserPrefs` (JoyFlick lists the site language first), `IsMobile`, `LaunchMode`, `Environment`, `Capabilities`, `Features` and the host's closest region.
+  - It carries the handshake's `UserPrefs` (JoyFlick lists the site language first), `IsMobile`, `LaunchMode`, `Environment`, `Capabilities`, `Features` and the host's closest region. When the host sends none, the session manager's `fallbackRegion` is used, because nothing is pinged offline.
   - Its `AuthData` is empty: `UserId` is `Guid.Empty`, `JwtToken` is empty and `AuthType` is `None`, so `IsAuthorized()` returns `false`. It has no wallets.
   - So code that treats a session as a signed-in player must check `IsOffline` or `IsAuthorized()` first.
 - `FinishSessionInfoUpdate` is raised once, and a second call to `AuthenticateFromExternalAndConnect()` still throws "already initialized".
 - `ConnectedWithPlayPad` is `true`, so code that skips `AuthenticateFromExternalAndConnect()` when already connected (for example after reloading a scene) must still check `IsOffline`.
-- In WebGL, `IExternalAuthenticator.ChangeRegion` throws a `SessionmanagerException` offline, because there is no authenticated session to move to another region.
+- In WebGL, `IExternalAuthenticator.ChangeRegion` throws a `SessionmanagerException` offline. Nothing would raise `FinishSessionInfoUpdate` again, so the wait for it would never end.
+  In the Editor and standalone builds `ChangeRegion` completes, and the session manager ignores the region update.
 
 What keeps working: the heartbeat (it starts with the handshake), `HideSplashScreen`, breadcrumbs and `Quit`.
 

@@ -146,6 +146,7 @@ namespace ElympicsPlayPad.Session
         {
             GameMode = gameMode;
             IsOffline = true;
+            // No network offline, so an empty host region falls back to the configured one instead of being pinged.
             // Not authenticated: AuthType.None makes IsAuthorized() false. No wallets, since there is no JWT to read them from.
             CurrentSession = new SessionInfo(OfflineAuthData,
                 null,
@@ -153,7 +154,7 @@ namespace ElympicsPlayPad.Session
                 handshake.Capabilities,
                 handshake.Environment,
                 handshake.IsMobile,
-                handshake.ClosestRegion,
+                string.IsNullOrEmpty(handshake.ClosestRegion) ? fallbackRegion : handshake.ClosestRegion,
                 handshake.FeatureAccess,
                 null,
                 handshake.UserPrefs,
