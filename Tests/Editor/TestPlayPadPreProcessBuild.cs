@@ -45,5 +45,13 @@ namespace ElympicsPlayPad.Editor.Tests
         [TestCase("dev")]
         public void GetLobbyEnvironmentWarningNamesAValueThePageIgnores(string environment) =>
             Assert.That(PlayPadPreProcessBuild.GetLobbyEnvironmentWarning(environment), Does.Contain($"\"{environment}\"").And.Contain(PlayPadPreProcessBuild.LobbyEnvironment.Variable));
+
+        [TestCase("Staging", ExpectedResult = "staging")]
+        [TestCase(" STAGING ", ExpectedResult = "staging")]
+        [TestCase("Production", ExpectedResult = "production")]
+        [TestCase(" production", ExpectedResult = "production")]
+        [TestCase("prod", ExpectedResult = "prod", TestName = "The default keeps following the page's Environment menu")]
+        [TestCase("STG", ExpectedResult = "STG", TestName = "The games-build-pipeline default is written unchanged")]
+        public string NormalizeLobbyEnvironment(string environment) => PlayPadPreProcessBuild.NormalizeLobbyEnvironment(environment);
     }
 }

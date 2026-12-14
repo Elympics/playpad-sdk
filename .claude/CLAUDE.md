@@ -19,8 +19,9 @@ Use `.claude/MEMORY.md` as your memory for this package, instead of your local/a
 
 `Editor/UnityCli/` is the `ElympicsPlayPad.Editor.UnityCli` assembly: `[CliCommand]`s for `com.unity.pipeline` (optional, not a package dependency: the assembly, and the CLI tests behind `#if ELYMPICS_UNITY_PIPELINE`, compile only with pipeline 1.0 or newer), built on the SDK's `Elympics.Editor.UnityCli` helpers (`CliRun`, `CliArgs`).
 
-- Commands are `playpad_<verb>_<noun>`, and their methods are named verb-first too:
-  - `playpad_get_template_status`, `playpad_install_template`, `playpad_get_template_values`, `playpad_set_template_values` (WebGL template, `PlayPadTemplateCliCommands`).
+- Commands are `<verb>_<noun>` in the `playpad` group (`[CliCommand(PlayPadCliNames.Group, ...)]`, run as `unity command playpad <verb>_<noun>`), and their methods are named verb-first too:
+  - `playpad get_template_status`, `playpad install_template`, `playpad get_template_values`, `playpad set_template_values` (WebGL template, `PlayPadTemplateCliCommands`).
+- `PlayPadDeprecatedCliAliases` keeps the old global names (`playpad_install_template`) working; name only the grouped form in messages and docs.
 - The template's `TEMPLATE_*` environment variables and `ELYMPICS_*` custom values are defined once, in `PlayPadPreProcessBuild.TemplateValues`.
 - Tests (`Tests/Editor/`, category `UnityCli`) check the error code and the "Fix:" hint with `PlayPadCliAssert.HasCodeAndFix`.
 

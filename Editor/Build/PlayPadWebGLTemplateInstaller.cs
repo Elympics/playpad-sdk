@@ -167,9 +167,7 @@ namespace ElympicsPlayPad.Editor.Build
             var separator = new byte[] { 0 };
             foreach (var (path, relative) in files)
             {
-                var content = File.ReadAllBytes(path);
-                if (TextExtensions.Contains(Path.GetExtension(path)))
-                    content = content.Where(b => b != (byte)'\r').ToArray();
+                var content = ReadComparableContent(path);
                 var name = Encoding.UTF8.GetBytes(relative);
                 _ = sha.TransformBlock(name, 0, name.Length, null, 0);
                 _ = sha.TransformBlock(separator, 0, 1, null, 0);
@@ -178,6 +176,12 @@ namespace ElympicsPlayPad.Editor.Build
             }
             _ = sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
             return string.Concat(sha.Hash.Select(b => b.ToString("x2")));
+        }
+
+        private static byte[] ReadComparableContent(string path)
+        {
+            var content = File.ReadAllBytes(path);
+            return TextExtensions.Contains(Path.GetExtension(path)) ? content.Where(b => b != (byte)'\r').ToArray() : content;
         }
 
         /// <summary>Overwrites the project's copy even if customized.</summary>
@@ -199,7 +203,27 @@ namespace ElympicsPlayPad.Editor.Build
         /// Makes <paramref name="destination"/> match <paramref name="source"/>. Files the source no longer has (e.g. the previous hashed bundle names)
         /// are removed together with their <c>.meta</c>; files that stay keep theirs, so asset GUIDs don't change.
         /// </summary>
-        internal static void SyncDirectory(string source, string destination)
+        internal static void SyncDirectory(string source, string destination) => SyncDirectory(source, destination, destination, null);
+
+        /// <summary>What installing the template would do to the installed copy, without changing it.</summary>
+        internal static TemplateSyncPlan PlanInstall()
+        {
+            var plan = new TemplateSyncPlan();
+            if (TryGetSourcePath(out var sourcePath))
+                SyncDirectory(sourcePath, InstalledPath, InstalledPath, plan);
+            return plan;
+        }
+
+        /// <summary>Paths relative to the installed template, with <c>/</c> separators; a deleted folder ends with <c>/</c>.</summary>
+        internal sealed class TemplateSyncPlan
+        {
+            /// <summary>Files and folders the package's template doesn't have.</summary>
+            public List<string> Deleted { get; } = new();
+            /// <summary>Files the package's template replaces with different content.</summary>
+            public List<string> Overwritten { get; } = new();
+        }
+
+        private static void SyncDirectory(string source, string destination, string root, TemplateSyncPlan plan)
         {
             if (Directory.Exists(destination))
             {
@@ -207,6 +231,11 @@ namespace ElympicsPlayPad.Editor.Build
                 {
                     if (file.EndsWith(".meta", StringComparison.OrdinalIgnoreCase) || File.Exists(Path.Combine(source, Path.GetFileName(file))))
                         continue;
+                    if (plan != null)
+                    {
+                        plan.Deleted.Add(GetRelativePath(root, file));
+                        continue;
+                    }
                     File.Delete(file);
                     File.Delete(file + ".meta");
                 }
@@ -215,19 +244,33 @@ namespace ElympicsPlayPad.Editor.Build
                 {
                     if (Directory.Exists(Path.Combine(source, new DirectoryInfo(dir).Name)))
                         continue;
+                    if (plan != null)
+                    {
+                        plan.Deleted.Add(GetRelativePath(root, dir) + "/");
+                        continue;
+                    }
                     Directory.Delete(dir, true);
                     File.Delete(dir + ".meta");
                 }
             }
 
-            _ = Directory.CreateDirectory(destination);
+            if (plan == null)
+                _ = Directory.CreateDirectory(destination);
 
             foreach (var file in Directory.GetFiles(source))
-                File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), true);
+            {
+                var target = Path.Combine(destination, Path.GetFileName(file));
+                if (plan == null)
+                    File.Copy(file, target, true);
+                else if (File.Exists(target) && !ReadComparableContent(file).SequenceEqual(ReadComparableContent(target)))
+                    plan.Overwritten.Add(GetRelativePath(root, target));
+            }
 
             foreach (var dir in Directory.GetDirectories(source))
-                SyncDirectory(dir, Path.Combine(destination, new DirectoryInfo(dir).Name));
+                SyncDirectory(dir, Path.Combine(destination, new DirectoryInfo(dir).Name), root, plan);
         }
+
+        private static string GetRelativePath(string root, string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
 
         private static bool TryGetSourcePath(out string sourcePath)
         {

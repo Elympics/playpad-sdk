@@ -120,7 +120,12 @@ namespace ElympicsPlayPad.ExternalCommunicators
                 Instance = this;
             }
             else
+            {
+                ElympicsLogger.LogInfo($"Destroying a second {nameof(PlayPadCommunicator)} in scene {gameObject.scene.name} (for example the lobby scene reloaded after a match): the first one stays for the whole session. "
+                    + $"References to this copy, its {nameof(SessionManager)} included, stop working. "
+                    + $"Use {nameof(PlayPadCommunicator)}.{nameof(Instance)} and {nameof(PlayPadCommunicator)}.{nameof(Instance)}.{nameof(SessionManager)} instead.");
                 Destroy(gameObject);
+            }
         }
 
         private void CreateWebGLCommunicators(SessionManager sessionManager, ElympicsMatchLauncher launcher)

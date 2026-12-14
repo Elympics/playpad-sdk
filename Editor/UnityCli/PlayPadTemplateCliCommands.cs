@@ -19,9 +19,10 @@ namespace ElympicsPlayPad.Editor.UnityCli
         internal const string TemplateUnrecognized = "ELYMPICS_PLAYPAD_TEMPLATE_UNRECOGNIZED";
         internal const string TemplateInstallFailed = "ELYMPICS_PLAYPAD_TEMPLATE_INSTALL_FAILED";
         internal const string TemplateValueNotSaved = "ELYMPICS_PLAYPAD_TEMPLATE_VALUE_NOT_SAVED";
-        private const string GetTemplateStatusCommand = "playpad_get_template_status";
+        private const string GetTemplateStatusName = "get_template_status";
+        private const string GetTemplateStatusCommand = PlayPadCliNames.Group + " " + GetTemplateStatusName;
 
-        [CliCommand(GetTemplateStatusCommand,
+        [CliCommand(PlayPadCliNames.Group, GetTemplateStatusName,
             "Report the ElympicsLobby WebGL template: whether Assets/WebGLTemplates/ElympicsLobby matches the PlayPad package's copy, "
             + "what an Editor load or a build would do with it, and whether Player Settings select it.",
             Tags = new[] { "elympics/playpad/template" })]
@@ -44,24 +45,41 @@ namespace ElympicsPlayPad.Editor.UnityCli
             };
         });
 
-        [CliCommand("playpad_install_template",
+        [CliCommand(PlayPadCliNames.Group, "install_template",
             "Install the PlayPad package's ElympicsLobby WebGL template into Assets/WebGLTemplates, or update it. "
             + "Refuses to overwrite a customized copy or an unrecognised non-empty folder unless --force true (the automatic install on Editor load and before a WebGL build doesn't). "
-            + "Doesn't change which template Player Settings select.",
+            + "Doesn't change which template Player Settings select. --dry_run true lists the files it would delete or overwrite instead.",
             Tags = new[] { "elympics/playpad/template" })]
         public static object InstallTemplate(
-            [CliArg("force", "Overwrite the installed template even when it was customized or the folder isn't recognised.")] bool force = false) => CliRun.Run(() =>
+            [CliArg("force", "Overwrite the installed template even when it was customized or the folder isn't recognised.")] bool force = false,
+            [CliArg("dry_run", "Change nothing: report the files of the installed template that installing would delete or overwrite.")] bool dryRun = false) => CliRun.Run(() =>
         {
             var before = RequireStatus();
             if (before.Action == TemplateAction.KeepCustomized && !force)
                 throw new ElympicsCliException(TemplateCustomized, $"{before.InstalledPath} differs from the version PlayPad installed, so it was left as it is.",
-                    "keep the customized copy, or repeat with --force true to replace it with the package's template.");
+                    "keep the customized copy, or repeat with --force true to replace it with the package's template; "
+                    + "add --dry_run true to that call first to list the files it would delete or overwrite.");
             if (before.Action == TemplateAction.UpToDate && !force)
                 return CreateResult("up_to_date");
 
             if (before.Action == TemplateAction.Install && !force && IsNonEmptyDirectory(before.InstalledPath))
                 throw new ElympicsCliException(TemplateUnrecognized, $"{before.InstalledPath} isn't empty and has no index.html, so it isn't a template PlayPad can recognise.",
-                    "move or delete the folder, or repeat with --force true to overwrite it with the package's template.");
+                    "move or delete the folder, or repeat with --force true to overwrite it with the package's template; "
+                    + "add --dry_run true to that call first to list the files it would delete or overwrite.");
+
+            if (dryRun)
+            {
+                var plan = PlayPadWebGLTemplateInstaller.PlanInstall();
+                return new
+                {
+                    status = "dry_run",
+                    previousAction = ToName(before.Action),
+                    installedPath = before.InstalledPath,
+                    selected = IsTemplateSelected,
+                    deleted = plan.Deleted,
+                    overwritten = plan.Overwritten,
+                };
+            }
 
             bool installed;
             try
@@ -81,19 +99,19 @@ namespace ElympicsPlayPad.Editor.UnityCli
             object CreateResult(string status) => new { status, previousAction = ToName(before.Action), installedPath = before.InstalledPath, selected = IsTemplateSelected };
         });
 
-        [CliCommand(PlayPadPreProcessBuild.GetTemplateValuesCommand,
+        [CliCommand(PlayPadCliNames.Group, PlayPadCliNames.GetTemplateValues,
             "Get the ElympicsLobby template custom values from Player Settings and the TEMPLATE_* environment variables that override them. "
             + "Builds fill GAME_ID, GAME_NAME, BUILD_IDENTIFIER and PROTOCOL_VERSION from the active game config; "
             + PlayPadPreProcessBuild.SetTemplateValuesCommand + " sets the others.",
             Tags = new[] { "elympics/playpad/template" })]
         public static object GetTemplateValues() => CliRun.Run(() => CreateValuesResult("ok", new List<string>()));
 
-        [CliCommand(PlayPadPreProcessBuild.SetTemplateValuesCommand,
+        [CliCommand(PlayPadCliNames.Group, PlayPadCliNames.SetTemplateValues,
             "Set the ElympicsLobby template's ENVIRONMENT, REGION and QUEUE custom values in Player Settings (omitted arguments are left unchanged), "
             + "and report all values like " + PlayPadPreProcessBuild.GetTemplateValuesCommand + ". TEMPLATE_* environment variables still override them in builds.",
             Tags = new[] { "elympics/playpad/template" })]
         public static object SetTemplateValues(
-            [CliArg("environment", "Elympics environment the lobby page plays on: staging or production, exactly. "
+            [CliArg("environment", "Elympics environment the lobby page plays on: staging or production, in any case. "
                 + "The page ignores any other name (stg too) and plays where its Environment menu says, production by default. Builds default to prod.")] string environment = "",
             [CliArg("region", "Elympics region the lobby plays in (" + PlayPadPreProcessBuild.ListRegionsCommand + " lists the game's regions). WebGL builds with the template fail without one.")]
             string region = "",
