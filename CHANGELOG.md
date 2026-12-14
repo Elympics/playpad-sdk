@@ -3,10 +3,7 @@
 
 ### Bug Fixes 🪲
 
-* address review of the offline CurrentSession ([b6f4ee7](https://github.com/Elympics/playpad-sdk/commit/b6f4ee716f6c5be1a4ae6e2a517dbe9e524d2013))
-
-
-* fix!: set an unauthorized CurrentSession in offline game modes ([4ca0c82](https://github.com/Elympics/playpad-sdk/commit/4ca0c82d99f710565fb419db5f5ffaf47ee6fdc3))
+* set an unauthorized CurrentSession in offline game modes, so the player's settings from the handshake, such as the site language, reach the game offline ([4ca0c82](https://github.com/Elympics/playpad-sdk/commit/4ca0c82d99f710565fb419db5f5ffaf47ee6fdc3))
 
 
 ### BREAKING CHANGES :warning:
