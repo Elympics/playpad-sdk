@@ -15,4 +15,4 @@ Same process and CI jobs as the Elympics SDK (see its `.claude/RELEASING.md` and
 
 CI needs these variables: `GITLAB_ACCESS_TOKEN` (for the bot commit and the `main` release-merge check).
 
-Like the SDK, CI skips build, test and verify jobs for non-code changes, for tag pipelines and for already-tested release merges. "Run pipeline" runs everything, or only the release jobs when `RELEASE_ONLY=true`. Coverage runs only on `develop`. Details are in the SDK's `.claude/RELEASING.md`, "What CI runs".
+Like the SDK, CI skips build, test and verify jobs for non-code changes, for tag pipelines and for already-tested release merges. "Run pipeline" runs everything, or only the release jobs when `RELEASE_ONLY=true`. Coverage runs only on `develop`. The jobs for other Unity versions (`*:newest`, `test:editmode:unity-versions`) skip feature-branch pushes. Details are in the SDK's `.claude/RELEASING.md`, "What CI runs".
