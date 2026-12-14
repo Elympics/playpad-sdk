@@ -19,9 +19,10 @@ namespace ElympicsPlayPad.Editor.UnityCli
         internal const string TemplateUnrecognized = "ELYMPICS_PLAYPAD_TEMPLATE_UNRECOGNIZED";
         internal const string TemplateInstallFailed = "ELYMPICS_PLAYPAD_TEMPLATE_INSTALL_FAILED";
         internal const string TemplateValueNotSaved = "ELYMPICS_PLAYPAD_TEMPLATE_VALUE_NOT_SAVED";
-        private const string GetTemplateStatusCommand = "playpad_get_template_status";
+        private const string GetTemplateStatusName = "get_template_status";
+        private const string GetTemplateStatusCommand = PlayPadCliNames.Group + " " + GetTemplateStatusName;
 
-        [CliCommand(GetTemplateStatusCommand,
+        [CliCommand(PlayPadCliNames.Group, GetTemplateStatusName,
             "Report the ElympicsLobby WebGL template: whether Assets/WebGLTemplates/ElympicsLobby matches the PlayPad package's copy, "
             + "what an Editor load or a build would do with it, and whether Player Settings select it.",
             Tags = new[] { "elympics/playpad/template" })]
@@ -44,7 +45,7 @@ namespace ElympicsPlayPad.Editor.UnityCli
             };
         });
 
-        [CliCommand("playpad_install_template",
+        [CliCommand(PlayPadCliNames.Group, "install_template",
             "Install the PlayPad package's ElympicsLobby WebGL template into Assets/WebGLTemplates, or update it. "
             + "Refuses to overwrite a customized copy or an unrecognised non-empty folder unless --force true (the automatic install on Editor load and before a WebGL build doesn't). "
             + "Doesn't change which template Player Settings select.",
@@ -81,14 +82,14 @@ namespace ElympicsPlayPad.Editor.UnityCli
             object CreateResult(string status) => new { status, previousAction = ToName(before.Action), installedPath = before.InstalledPath, selected = IsTemplateSelected };
         });
 
-        [CliCommand(PlayPadPreProcessBuild.GetTemplateValuesCommand,
+        [CliCommand(PlayPadCliNames.Group, PlayPadCliNames.GetTemplateValues,
             "Get the ElympicsLobby template custom values from Player Settings and the TEMPLATE_* environment variables that override them. "
             + "Builds fill GAME_ID, GAME_NAME, BUILD_IDENTIFIER and PROTOCOL_VERSION from the active game config; "
             + PlayPadPreProcessBuild.SetTemplateValuesCommand + " sets the others.",
             Tags = new[] { "elympics/playpad/template" })]
         public static object GetTemplateValues() => CliRun.Run(() => CreateValuesResult("ok", new List<string>()));
 
-        [CliCommand(PlayPadPreProcessBuild.SetTemplateValuesCommand,
+        [CliCommand(PlayPadCliNames.Group, PlayPadCliNames.SetTemplateValues,
             "Set the ElympicsLobby template's ENVIRONMENT, REGION and QUEUE custom values in Player Settings (omitted arguments are left unchanged), "
             + "and report all values like " + PlayPadPreProcessBuild.GetTemplateValuesCommand + ". TEMPLATE_* environment variables still override them in builds.",
             Tags = new[] { "elympics/playpad/template" })]

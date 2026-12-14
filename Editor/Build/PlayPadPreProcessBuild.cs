@@ -18,9 +18,9 @@ namespace ElympicsPlayPad.Editor.Build
 
         internal const string ElympicsTemplateName = "PROJECT:" + PlayPadWebGLTemplateInstaller.TemplateName;
 
-        internal const string ListRegionsCommand = "elympics_list_regions";
-        internal const string GetTemplateValuesCommand = "playpad_get_template_values";
-        internal const string SetTemplateValuesCommand = "playpad_set_template_values";
+        internal const string ListRegionsCommand = "elympics list_regions";
+        internal const string GetTemplateValuesCommand = PlayPadCliNames.Group + " " + PlayPadCliNames.GetTemplateValues;
+        internal const string SetTemplateValuesCommand = PlayPadCliNames.Group + " " + PlayPadCliNames.SetTemplateValues;
         internal const string UnsafeTemplateCharacters = "a quote, backslash, angle bracket or control character";
 
         internal readonly struct TemplateValue
