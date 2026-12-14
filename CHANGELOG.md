@@ -1,3 +1,19 @@
+## [6.1.0](https://github.com/Elympics/playpad-sdk/compare/v6.0.0...v6.1.0) (2026-12-14)
+
+
+### Bug Fixes 🪲
+
+* accept staging and production in any case in WebGL builds ([abf4c5b](https://github.com/Elympics/playpad-sdk/commit/abf4c5b7e1514c40d6cc2df81c5820eaf2cb5d34))
+* say why a reloaded scene's PlayPadCommunicator is destroyed ([bedfb85](https://github.com/Elympics/playpad-sdk/commit/bedfb859e61dbe7bc8d9a21db314e9beaabb1888))
+
+
+### Features
+
+* add --dry_run to playpad install_template ([ddfd386](https://github.com/Elympics/playpad-sdk/commit/ddfd3868264e4b252cd159d6ae3296d1fea1ddce))
+* group the PlayPad CLI commands under playpad (requires Elympics 0.31.1) ([98a9bc4](https://github.com/Elympics/playpad-sdk/commit/98a9bc4c4973b7aa5fa3bd05a091eb7f51068d68))
+
+
+
 ## [6.0.0](https://github.com/Elympics/playpad-sdk/compare/v5.1.0...v6.0.0) (2026-12-04)
 
 
