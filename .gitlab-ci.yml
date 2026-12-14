@@ -372,7 +372,7 @@ build:sample:
     - job: create-testing-project
   variables:
     GIT_DEPTH: 1
-    CI_BUILD_SCENES: "Packages/com.daftmobile.elympics-playpad/Samples/AsyncGameSample/Lobby/AsyncGameLobbyScene.unity;Packages/com.daftmobile.elympics-playpad/Samples/AsyncGameSample/Gameplay/Scenes/AsyncGameSampleGameplay.unity"
+    CI_BUILD_SCENES: "Assets/Samples/AsyncGameSample/Lobby/AsyncGameLobbyScene.unity;Assets/Samples/AsyncGameSample/Gameplay/Scenes/AsyncGameSampleGameplay.unity"
   parallel:
     matrix:
       - BUILD_TARGET: StandaloneLinux64
