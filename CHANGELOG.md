@@ -1,3 +1,20 @@
+## [7.0.0](https://github.com/Elympics/playpad-sdk/compare/v6.1.0...v7.0.0) (2026-12-14)
+
+
+### Bug Fixes 🪲
+
+* address review of the offline CurrentSession ([b6f4ee7](https://github.com/Elympics/playpad-sdk/commit/b6f4ee716f6c5be1a4ae6e2a517dbe9e524d2013))
+
+
+* fix!: set an unauthorized CurrentSession in offline game modes ([4ca0c82](https://github.com/Elympics/playpad-sdk/commit/4ca0c82d99f710565fb419db5f5ffaf47ee6fdc3))
+
+
+### BREAKING CHANGES :warning:
+
+* CurrentSession is no longer null in an offline game mode. Code that treats a non-null CurrentSession as a signed-in player must check IsOffline or IsAuthorized() first.
+
+
+
 ## [6.1.0](https://github.com/Elympics/playpad-sdk/compare/v6.0.0...v6.1.0) (2026-12-14)
 
 
