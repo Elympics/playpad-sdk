@@ -4,13 +4,12 @@
 ### Bug Fixes 🪲
 
 * accept staging and production in any case in WebGL builds ([abf4c5b](https://github.com/Elympics/playpad-sdk/commit/abf4c5b7e1514c40d6cc2df81c5820eaf2cb5d34))
-* address review of the fleet migration gaps ([dcc0f2f](https://github.com/Elympics/playpad-sdk/commit/dcc0f2f65cc0cf3bec6b00ac1c7d9e21c45b37bd))
 * say why a reloaded scene's PlayPadCommunicator is destroyed ([bedfb85](https://github.com/Elympics/playpad-sdk/commit/bedfb859e61dbe7bc8d9a21db314e9beaabb1888))
 
 
 ### Features
 
-* add --dry_run to playpad_install_template ([ddfd386](https://github.com/Elympics/playpad-sdk/commit/ddfd3868264e4b252cd159d6ae3296d1fea1ddce))
+* add --dry_run to playpad install_template ([ddfd386](https://github.com/Elympics/playpad-sdk/commit/ddfd3868264e4b252cd159d6ae3296d1fea1ddce))
 * group the PlayPad CLI commands under playpad ([98a9bc4](https://github.com/Elympics/playpad-sdk/commit/98a9bc4c4973b7aa5fa3bd05a091eb7f51068d68))
 * require Elympics 0.31.1 ([0c19d15](https://github.com/Elympics/playpad-sdk/commit/0c19d152b72c2e5c2cf56c0b5046b346773fa8ee))
 
