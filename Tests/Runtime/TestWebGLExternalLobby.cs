@@ -105,7 +105,7 @@ namespace ElympicsPlayPad.Tests
         }
 
         [Test]
-        public void QuitIsSentWithTheScore()
+        public void SendQuitWithTheScore()
         {
             _sut.Quit(new QuitArgs { Score = 5 });
 
@@ -113,7 +113,7 @@ namespace ElympicsPlayPad.Tests
         }
 
         [Test]
-        public void QuitIsIgnoredWhileAReplayIsPlaying()
+        public void IgnoreQuitWhileAReplayIsPlaying()
         {
             ReplayPlayback.IsActive = true;
             try
