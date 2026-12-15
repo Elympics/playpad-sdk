@@ -4,6 +4,7 @@ using System.Threading;
 using Elympics;
 using Elympics.Core.Logger;
 using Elympics.Cysharp.Threading.Tasks;
+using Elympics.SnapshotAnalysis;
 using ElympicsPlayPad.ExternalCommunicators.Lobby.Models;
 using ElympicsPlayPad.ExternalCommunicators.WebCommunication;
 using ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js;
@@ -61,6 +62,11 @@ namespace ElympicsPlayPad.ExternalCommunicators.Lobby
 
         public void Quit(QuitArgs endGame)
         {
+            if (ReplayPlayback.IsActive)
+            {
+                _logger.WithMethodName().LogInfo("Quit ignored: a replay is playing.");
+                return;
+            }
             var message = new QuitMessage
             {
                 score = endGame.Score ?? -1,

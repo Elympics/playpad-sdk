@@ -3,6 +3,7 @@
 using System;
 using System.Threading;
 using Elympics.Cysharp.Threading.Tasks;
+using Elympics.SnapshotAnalysis;
 using ElympicsPlayPad.ExternalCommunicators.Lobby.Models;
 using UnityEngine;
 
@@ -20,6 +21,11 @@ namespace ElympicsPlayPad.ExternalCommunicators.Lobby
 
         public override void Quit(QuitArgs endGame)
         {
+            if (ReplayPlayback.IsActive)
+            {
+                Debug.Log("PlayPad quit ignored: a replay is playing.");
+                return;
+            }
             Debug.Log($"PlayPad quit requested (score: {endGame.Score?.ToString() ?? "none"}).");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
