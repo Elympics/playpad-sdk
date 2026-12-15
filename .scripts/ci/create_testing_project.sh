@@ -35,7 +35,8 @@ cp -r Tests{,.meta} "$PACKAGE_FOLDER"
 cp package.json{,.meta} "$PACKAGE_FOLDER"
 cp -r WebGLTemplates~ "$PACKAGE_FOLDER"
 cp -r Samples~ "$PACKAGE_FOLDER"
-mv "${PACKAGE_FOLDER}Samples~" "${PACKAGE_FOLDER}Samples"
+# The sample has no asmdef, so Unity compiles its scripts only under Assets/.
+mv "${PACKAGE_FOLDER}Samples~" "${UNITY_DIR}/Assets/Samples"
 
 echo "Elympics Playpad package moved ✅"
 
