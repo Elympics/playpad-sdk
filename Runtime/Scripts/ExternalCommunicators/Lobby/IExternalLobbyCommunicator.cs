@@ -14,7 +14,7 @@ namespace ElympicsPlayPad.ExternalCommunicators.Lobby
 
         /// <remarks>
         /// The built-in communicators ignore this call while an Elympics replay is playing.
-        /// A <see cref="CustomLobbyExternalCommunicator"/> still receives it.
+        /// A custom communicator supplied by the game still receives it.
         /// </remarks>
         void Quit(QuitArgs endGame);
         void PlayMatch();
