@@ -93,7 +93,7 @@ namespace ElympicsPlayPad.Replay
 
             byte[] bytes;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            timeout.CancelAfter(_downloadTimeout);
+            using var timer = timeout.CancelAfterSlim(_downloadTimeout, DelayType.Realtime);
             try
             {
                 bytes = await _fetcher.FetchAsync(files.framesFile, timeout.Token);

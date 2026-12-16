@@ -24,6 +24,7 @@ namespace ElympicsPlayPad.Tests.Replay
         public double Progress { get; set; }
         public bool IsReleased { get; set; }
         public Exception? PlayException { get; set; }
+        public Action? OnPlay { get; set; }
 
         public string? PlayRefusal { get; set; }
         public string? MoveRefusal { get; set; }
@@ -35,6 +36,7 @@ namespace ElympicsPlayPad.Tests.Replay
         public string? Play()
         {
             Calls.Add("play");
+            OnPlay?.Invoke();
             if (PlayException != null)
                 throw PlayException;
             if (PlayRefusal != null)

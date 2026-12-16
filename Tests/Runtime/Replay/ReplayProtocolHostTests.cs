@@ -396,6 +396,27 @@ namespace ElympicsPlayPad.Tests.Replay
         }
 
         [Test]
+        public void Attach_WhenTheControllerIsReleasedDuringAQueuedCommand_RefusesTheRest()
+        {
+            _sut.HandleCommand(CreateCommand(1, "play"));
+            _sut.HandleCommand(CreateCommand(2, "stop"));
+            _sut.HandleCommand(CreateCommand(3, "stop"));
+            _control.OnPlay = () => _control.IsReleased = true;
+
+            _sut.Attach(_control);
+
+            Assert.AreEqual(new[] { "play" }, _control.Calls);
+            Assert.AreEqual(new[]
+            {
+                "{\"kind\":\"done\",\"n\":1}",
+                PositionAt(20, true),
+                PositionAt(20, false),
+                "{\"kind\":\"refused\",\"n\":2,\"reason\":\"the replay is closed\"}",
+                "{\"kind\":\"refused\",\"n\":3,\"reason\":\"the replay is closed\"}",
+            }, _reports.Skip(2).ToArray());
+        }
+
+        [Test]
         public void Update_WhenTheControllerIsReleasedWhileStopped_ReportsNothing()
         {
             _sut.Attach(_control);

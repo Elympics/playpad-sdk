@@ -17,7 +17,6 @@ const elympicsplaypadreplayfiles = {
 
     const report = function (/** @type {Uint8Array | null} */ bytes, /** @type {string} */ errorText) {
       if (isReported) return;
-      isReported = true;
       let dataPtr = 0;
       let errorPtr = 0;
       let length = 0;
@@ -37,6 +36,7 @@ const elympicsplaypadreplayfiles = {
           errorPtr = _malloc(size);
           if (errorPtr !== 0) stringToUTF8(errorText, errorPtr, size);
         }
+        isReported = true;
         {{{ makeDynCall('viiii', 'callback') }}}(requestId, dataPtr, length, errorPtr);
       } finally {
         if (dataPtr) _free(dataPtr);

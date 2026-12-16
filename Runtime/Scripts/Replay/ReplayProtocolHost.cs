@@ -45,7 +45,10 @@ namespace ElympicsPlayPad.Replay
         public void Attach(IReplayControl control)
         {
             if (_isClosed)
+            {
+                _logger.WithMethodName().LogWarning("Ignoring a replay launch: the run was already given up.");
                 return;
+            }
             Detach();
             _control = control;
             _isLoaded = true;
@@ -57,12 +60,17 @@ namespace ElympicsPlayPad.Replay
             var queued = _queuedCommands.ToArray();
             _queuedCommands.Clear();
             foreach (var command in queued)
-                Execute(command);
+            {
+                if (_control == null)
+                    _sendReport(_writer.WriteRefused(command.N, ReleasedReason));
+                else
+                    Execute(command);
+            }
         }
 
         /// <summary>
-        /// Ends the host's run with <c>gave-up</c>, once, and for good: a later <see cref="Attach"/> is ignored, since the SDK may raise
-        /// <c>FailedToStart</c> after <c>Started</c> of the same launch. After <c>loaded</c> it reports the tick the run stopped at.
+        /// Ends the host's run with <c>gave-up</c>, once, and for good: a later <see cref="Attach"/> is ignored: after <c>ended gave-up</c>
+        /// the page treats the run as closed, and a handshake session has one launch. After <c>loaded</c> it reports the tick the run stopped at.
         /// </summary>
         public void GiveUp(string reason)
         {
