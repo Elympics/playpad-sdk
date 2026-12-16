@@ -69,7 +69,7 @@ namespace ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js
         private static bool BlockEventLog(string type) =>
             type.Equals(VoidMessageTypes.BreadcrumbMessage) || type.Equals(VoidMessageTypes.NetworkStatusMessage) || type.Equals(VoidMessageTypes.HeartbeatMessage) || type.Equals(VoidMessageTypes.ReplayReport);
 
-        private static bool BlockIncomingEventLog(string type) => type.Equals(WebMessageTypes.ReplayCommand);
+        private static bool BlockIncomingEventLog(string? type) => type == WebMessageTypes.ReplayCommand;
 
         public void RegisterIWebEventReceiver(IWebMessageReceiver receiver, string messageType) => RegisterHandler(receiver, messageType);
 
@@ -107,9 +107,10 @@ namespace ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js
         }
         private void OnWebMessageReceived(string jsonMessage)
         {
+            WebMessage? message = null;
             try
             {
-                var message = JsonUtility.FromJson<WebMessage>(jsonMessage);
+                message = JsonUtility.FromJson<WebMessage>(jsonMessage);
                 if (!BlockIncomingEventLog(message.type))
                     ElympicsLogger.LogInfo($"Received WebMessage message: {HostMessageLogRedaction.Redact(jsonMessage)}");
                 WebObjectReceived?.Invoke(message);
@@ -118,6 +119,8 @@ namespace ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js
             }
             catch (Exception e)
             {
+                if (message == null)
+                    ElympicsLogger.LogInfo($"Received WebMessage message: {HostMessageLogRedaction.Redact(jsonMessage)}");
                 Debug.LogException(e);
             }
         }

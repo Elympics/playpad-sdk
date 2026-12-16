@@ -82,7 +82,7 @@ namespace ElympicsPlayPad.Replay
             _isClosed = true;
             _queuedCommands.Clear();
             _logger.WithMethodName().LogWarning($"Giving up the replay: {reason}");
-            var alreadyEnded = _isLoaded && _hasEnded;
+            var alreadyEnded = _hasEnded;
             var at = _control != null && _isLoaded ? _control.At : _lastKnownAt;
             Detach();
             if (!alreadyEnded)

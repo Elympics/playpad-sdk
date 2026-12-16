@@ -405,6 +405,20 @@ namespace ElympicsPlayPad.Tests.Replay
         }
 
         [Test]
+        public void GiveUp_AfterTheRunEndedAndTheControllerWasReleased_ReportsNothingMore()
+        {
+            _sut.Attach(_control);
+            _control.RaiseEnded(ReplayEndReason.Last, 110);
+            _control.IsReleased = true;
+            _sut.Update();
+            _reports.Clear();
+
+            _sut.GiveUp("late");
+
+            Assert.IsEmpty(_reports);
+        }
+
+        [Test]
         public void Update_WhenTheControllerIsReleasedWhilePlaying_ReportsOneStoppedPositionThenRefusesCommands()
         {
             _sut.Attach(_control);
