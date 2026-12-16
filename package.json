@@ -23,7 +23,7 @@
     }
   ],
   "dependencies": {
-    "com.daftmobile.elympics": "0.31.1",
+    "com.daftmobile.elympics": "0.32.0",
     "com.unity.modules.unitywebrequesttexture": "1.0.0",
     "com.unity.ugui": "2.0.0"
   }

@@ -2,9 +2,11 @@
 using System;
 using System.Collections;
 using Elympics.Cysharp.Threading.Tasks;
+using Elympics.SnapshotAnalysis;
 using ElympicsPlayPad.ExternalCommunicators.GameStatus;
 using ElympicsPlayPad.ExternalCommunicators.GameStatus.Models;
 using ElympicsPlayPad.ExternalCommunicators.Lobby;
+using ElympicsPlayPad.ExternalCommunicators.Lobby.Models;
 using ElympicsPlayPad.ExternalCommunicators.Web;
 using NUnit.Framework;
 using UnityEngine;
@@ -74,6 +76,22 @@ namespace ElympicsPlayPad.Tests
 
             LogAssert.Expect(LogType.Log, "PlayPad lobby has no match to play.");
             Assert.DoesNotThrow(sut.PlayMatch);
+        }
+
+        [Test]
+        public void IgnoreLobbyQuitWhileAReplayIsPlaying()
+        {
+            var sut = _gameObject.AddComponent<StandaloneLobbyCommunicator>();
+            ReplayPlayback.IsActive = true;
+            try
+            {
+                LogAssert.Expect(LogType.Log, "PlayPad quit ignored: a replay is playing.");
+                sut.Quit(new QuitArgs { Score = 5 });
+            }
+            finally
+            {
+                ReplayPlayback.IsActive = false;
+            }
         }
 
         [Test]

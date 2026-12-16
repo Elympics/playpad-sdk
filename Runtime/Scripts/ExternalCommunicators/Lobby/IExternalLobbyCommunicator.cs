@@ -12,6 +12,10 @@ namespace ElympicsPlayPad.ExternalCommunicators.Lobby
         LobbyInfo Lobby { get; }
         UniTask<LobbyInfo> GetLobbyStatus(CancellationToken ct = default);
 
+        /// <remarks>
+        /// The built-in communicators ignore this call while an Elympics replay is playing.
+        /// A custom communicator supplied by the game still receives it.
+        /// </remarks>
         void Quit(QuitArgs endGame);
         void PlayMatch();
     }
