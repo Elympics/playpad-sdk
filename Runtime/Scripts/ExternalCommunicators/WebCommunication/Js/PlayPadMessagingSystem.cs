@@ -67,7 +67,7 @@ namespace ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js
         }
 
         private static bool BlockEventLog(string type) =>
-            type.Equals(VoidMessageTypes.BreadcrumbMessage) || type.Equals(VoidMessageTypes.NetworkStatusMessage) || type.Equals(VoidMessageTypes.HeartbeatMessage);
+            type.Equals(VoidMessageTypes.BreadcrumbMessage) || type.Equals(VoidMessageTypes.NetworkStatusMessage) || type.Equals(VoidMessageTypes.HeartbeatMessage) || type.Equals(VoidMessageTypes.ReplayReport);
 
         public void RegisterIWebEventReceiver(IWebMessageReceiver receiver, string messageType) => RegisterHandler(receiver, messageType);
 

@@ -12,6 +12,7 @@ using ElympicsPlayPad.ExternalCommunicators.Authentication.Models;
 using ElympicsPlayPad.ExternalCommunicators.GameStatus;
 using ElympicsPlayPad.ExternalCommunicators.Lobby;
 using ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js;
+using ElympicsPlayPad.Replay;
 using ElympicsPlayPad.Session.Exceptions;
 using ElympicsPlayPad.Session.Strategies;
 using ElympicsPlayPad.Utility;
@@ -67,13 +68,15 @@ namespace ElympicsPlayPad.Session
         private AuthData? _newAuthDataRequest;
         private string? _newRegionChange;
         private IPlayPadMessagingSystem? _playpadMessagingSystem;
+        private IReplayStarter? _replayStarter;
 
         private CancellationTokenSource _sessionManagerToken = new();
 
-        internal void Init(AuthFactory authFactory, IPlayPadMessagingSystem playPadCommunicator)
+        internal void Init(AuthFactory authFactory, IPlayPadMessagingSystem playPadCommunicator, IReplayStarter? replayStarter = null)
         {
             _authFactory = authFactory;
             _playpadMessagingSystem = playPadCommunicator;
+            _replayStarter = replayStarter;
         }
 
         private SessionManagerInitializationStrategy CreateInitializationStrategy(LaunchMode launchMode)
@@ -162,6 +165,8 @@ namespace ElympicsPlayPad.Session
             logger.LogInfo($"Offline game mode {gameMode}: skipping authentication.");
             FinishSessionInfoUpdate?.Invoke();
             instance = this;
+            if (gameMode == GameModes.Replay && _replayStarter != null)
+                _replayStarter.StartReplayAsync(_sessionManagerToken.Token).Forget(e => logger.LogException(e));
         }
 
         private async UniTask<HandshakeInfo> SetupHandshake()

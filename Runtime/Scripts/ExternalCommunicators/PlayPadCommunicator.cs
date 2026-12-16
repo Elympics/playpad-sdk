@@ -12,6 +12,7 @@ using ElympicsPlayPad.ExternalCommunicators.Ui;
 using ElympicsPlayPad.ExternalCommunicators.Utility;
 using ElympicsPlayPad.ExternalCommunicators.Web;
 using ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js;
+using ElympicsPlayPad.Replay;
 using ElympicsPlayPad.Session;
 using ElympicsPlayPad.Utility;
 using ElympicsPlayPad.Wrappers;
@@ -57,6 +58,7 @@ namespace ElympicsPlayPad.ExternalCommunicators
 
         private PlayPadCommunicatorInternal _communicatorInternal = null!;
         private PlayPadMessagingSystem _playPadMessagingSystem = null!;
+        private ReplayProtocolService? _replayService;
         private WebGLFunctionalities? _webGLFunctionalities;
         private WebGLExternalSentryCommunicator? _sentry;
         private IHeartbeatCommunicator? _heartbeat;
@@ -109,7 +111,9 @@ namespace ElympicsPlayPad.ExternalCommunicators
                 authFactory.RegisterAuthProvider(Lobby, LaunchMode.Lobby | LaunchMode.Gameplay);
 #endif
                 authFactory.RegisterAuthProvider(_communicatorInternal, LaunchMode.Gameplay);
-                sessionManager.Init(authFactory, _playPadMessagingSystem);
+                _replayService = new ReplayProtocolService(_playPadMessagingSystem, ReplayFileFetchers.CreateDefault(), new ReplayLauncher(launcher, gameConfig!.GameId), () => Time.realtimeSinceStartupAsDouble);
+                gameObject.AddComponent<ReplayProtocolRunner>().Init(_replayService);
+                sessionManager.Init(authFactory, _playPadMessagingSystem, _replayService.Starter);
                 SessionManager = sessionManager;
 
                 _webGLFunctionalities = new WebGLFunctionalities(_playPadMessagingSystem);
@@ -167,6 +171,7 @@ namespace ElympicsPlayPad.ExternalCommunicators
         {
             if (_playPadMessagingSystem)
                 _playPadMessagingSystem.Deinit();
+            _replayService?.Dispose();
             _webGLFunctionalities?.Dispose();
             GameStatusCommunicator?.Dispose();
             _heartbeat?.Dispose();

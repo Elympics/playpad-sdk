@@ -13,6 +13,8 @@ The host sends `gameMode` in the handshake response.
 
 A game that doesn't know an offline value should start nothing and log an error.
 
+`replay` is handled by PlayPad itself: it starts a snapshot replay the host asks for, and the game does nothing. See [replay-control.md](replay-control.md).
+
 ## What the session does in an offline mode
 
 `SessionManager.AuthenticateFromExternalAndConnect()` runs the handshake, then returns normally:
