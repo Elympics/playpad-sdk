@@ -31,14 +31,18 @@ namespace ElympicsPlayPad.Replay
         /// <summary>The host waits 20 s for the files request, so it goes out at once, and its answer gets a similar window.</summary>
         internal static readonly TimeSpan FilesTimeout = TimeSpan.FromSeconds(30);
 
+        internal static readonly TimeSpan DownloadTimeout = TimeSpan.FromSeconds(60);
+
         private readonly IPlayPadMessagingSystem _messaging;
         private readonly IReplayFileFetcher _fetcher;
         private readonly IReplayLauncher _launcher;
         private readonly ReplayProtocolHost _host;
+        private readonly TimeSpan _downloadTimeout;
         private readonly LoggerConfig _logger = ElympicsLogger.WithPlayPadSdkService().WithClass(typeof(ReplayHandshakeStarter));
 
-        public ReplayHandshakeStarter(IPlayPadMessagingSystem messaging, IReplayFileFetcher fetcher, IReplayLauncher launcher, ReplayProtocolHost host)
+        public ReplayHandshakeStarter(IPlayPadMessagingSystem messaging, IReplayFileFetcher fetcher, IReplayLauncher launcher, ReplayProtocolHost host, TimeSpan? downloadTimeout = null)
         {
+            _downloadTimeout = downloadTimeout ?? DownloadTimeout;
             _messaging = messaging;
             _fetcher = fetcher;
             _launcher = launcher;
@@ -88,9 +92,15 @@ namespace ElympicsPlayPad.Replay
                 return $"The shownUserId \"{files.shownUserId}\" is not a user ID.";
 
             byte[] bytes;
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(_downloadTimeout);
             try
             {
-                bytes = await _fetcher.FetchAsync(files.framesFile, ct);
+                bytes = await _fetcher.FetchAsync(files.framesFile, timeout.Token);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                return "Downloading the frames file timed out";
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {

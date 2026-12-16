@@ -29,8 +29,8 @@ namespace ElympicsPlayPad.Tests.Replay
 
         private static string CreateCommand(int n, string kind, string extra = "") => $"{{\"n\":{n},\"kind\":\"{kind}\"{extra}}}";
 
-        private string PositionAt(long at, bool playing, double speed = 1, bool moved = false, double progress = 0) =>
-            System.FormattableString.Invariant($"{{\"kind\":\"position\",\"at\":{at},\"playing\":{(playing ? "true" : "false")},\"speed\":{speed},\"drawing\":true,\"progress\":{progress}{(moved ? ",\"moved\":true" : "")}}}");
+        private string PositionAt(long at, bool playing, double speed = 1, bool moved = false, double progress = 0, bool drawing = true) =>
+            System.FormattableString.Invariant($"{{\"kind\":\"position\",\"at\":{at},\"playing\":{(playing ? "true" : "false")},\"speed\":{speed},\"drawing\":{(drawing ? "true" : "false")},\"progress\":{progress}{(moved ? ",\"moved\":true" : "")}}}");
 
         [Test]
         public void Attach_ReportsLoadedThenThePositionAtTheOpeningTick()
@@ -325,7 +325,7 @@ namespace ElympicsPlayPad.Tests.Replay
         }
 
         [Test]
-        public void GiveUp_BeforeLoaded_ReportsGaveUpAndIgnoresCommandsAndALaterRun()
+        public void GiveUp_BeforeLoaded_ReportsGaveUpAndIgnoresCommands()
         {
             _sut.HandleCommand(CreateCommand(1, "play"));
 
@@ -337,14 +337,129 @@ namespace ElympicsPlayPad.Tests.Replay
         }
 
         [Test]
-        public void GiveUp_AfterLoaded_ReportsNothing()
+        public void Attach_AfterGiveUp_IsIgnored()
+        {
+            _sut.GiveUp("no file");
+            _reports.Clear();
+
+            _sut.Attach(_control);
+            _sut.HandleCommand(CreateCommand(1, "play"));
+
+            Assert.IsEmpty(_reports);
+            Assert.IsEmpty(_control.Calls);
+        }
+
+        [Test]
+        public void GiveUp_AfterLoaded_ReportsGaveUpAtTheCurrentTickOnceAndClosesTheRun()
         {
             _sut.Attach(_control);
+            _control.IsPlaying = true;
+            _control.At = 55;
+            _reports.Clear();
+
+            _sut.GiveUp("late");
+            _sut.GiveUp("later");
+            _seconds += 10;
+            _sut.Update();
+            _sut.HandleCommand(CreateCommand(1, "play"));
+
+            Assert.AreEqual(new[] { "{\"kind\":\"ended\",\"why\":\"gave-up\",\"at\":55,\"reason\":\"late\"}" }, _reports);
+        }
+
+        [Test]
+        public void GiveUp_AfterTheRunEnded_ReportsNothingMore()
+        {
+            _sut.Attach(_control);
+            _control.RaiseEnded(ReplayEndReason.Last, 110);
             _reports.Clear();
 
             _sut.GiveUp("late");
 
             Assert.IsEmpty(_reports);
+        }
+
+        [Test]
+        public void Update_WhenTheControllerIsReleasedWhilePlaying_ReportsOneStoppedPositionThenRefusesCommands()
+        {
+            _sut.Attach(_control);
+            _sut.HandleCommand(CreateCommand(1, "play"));
+            _reports.Clear();
+
+            _control.IsReleased = true;
+            _seconds += 10;
+            _sut.Update();
+            _sut.Update();
+            _sut.HandleCommand(CreateCommand(2, "stop"));
+
+            Assert.AreEqual(new[] { PositionAt(20, false), "{\"kind\":\"refused\",\"n\":2,\"reason\":\"the replay is closed\"}" }, _reports);
+            Assert.AreEqual(new[] { "play" }, _control.Calls);
+        }
+
+        [Test]
+        public void Update_WhenTheControllerIsReleasedWhileStopped_ReportsNothing()
+        {
+            _sut.Attach(_control);
+            _reports.Clear();
+
+            _control.IsReleased = true;
+            _sut.Update();
+
+            Assert.IsEmpty(_reports);
+        }
+
+        [Test]
+        public void HandleCommand_AfterTheControllerWasReleased_IsRefusedWithoutRunning()
+        {
+            _sut.Attach(_control);
+            _reports.Clear();
+
+            _control.IsReleased = true;
+            _sut.HandleCommand(CreateCommand(1, "play"));
+
+            Assert.AreEqual(new[] { "{\"kind\":\"refused\",\"n\":1,\"reason\":\"the replay is closed\"}" }, _reports);
+            Assert.IsEmpty(_control.Calls);
+        }
+
+        [Test]
+        public void Update_WhilePausedAndDrawingChanges_ReportsOnePositionPerChange()
+        {
+            _control.IsDrawing = false;
+            _sut.Attach(_control);
+            Assert.AreEqual(PositionAt(20, false, drawing: false), _reports[1]);
+            _reports.Clear();
+
+            _sut.Update();
+            _control.IsDrawing = true;
+            _sut.Update();
+            _sut.Update();
+
+            Assert.AreEqual(new[] { PositionAt(20, false) }, _reports);
+        }
+
+        [Test]
+        public void Update_WhilePausedAndTheTickMoves_ReportsThePosition()
+        {
+            _sut.Attach(_control);
+            _reports.Clear();
+
+            _control.At = 30;
+            _sut.Update();
+
+            Assert.AreEqual(new[] { PositionAt(30, false) }, _reports);
+        }
+
+        [Test]
+        public void HandleCommand_WhenTheControllerThrows_IsRefusedWithTheMessage()
+        {
+            _sut.Attach(_control);
+            _reports.Clear();
+            _control.PlayException = new System.InvalidOperationException("boom");
+            LogAssert.ignoreFailingMessages = true;
+
+            _sut.HandleCommand(CreateCommand(1, "play"));
+
+            LogAssert.ignoreFailingMessages = false;
+            Assert.AreEqual(new[] { "{\"kind\":\"refused\",\"n\":1,\"reason\":\"boom\"}" }, _reports);
         }
 
         [Test]

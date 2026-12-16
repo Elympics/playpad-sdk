@@ -13,7 +13,11 @@ const elympicsplaypadreplayfiles = {
   ElympicsPlayPadFetchReplayFile: function (urlPtr, requestId, callback) {
     const url = UTF8ToString(urlPtr);
 
+    let isReported = false;
+
     const report = function (/** @type {Uint8Array | null} */ bytes, /** @type {string} */ errorText) {
+      if (isReported) return;
+      isReported = true;
       let dataPtr = 0;
       let errorPtr = 0;
       let length = 0;
@@ -21,11 +25,17 @@ const elympicsplaypadreplayfiles = {
         if (bytes) {
           length = bytes.length;
           dataPtr = _malloc(length > 0 ? length : 1);
-          HEAPU8.set(bytes, dataPtr);
-        } else {
+          if (dataPtr === 0) {
+            bytes = null;
+            errorText = "Out of memory";
+          } else {
+            HEAPU8.set(bytes, dataPtr);
+          }
+        }
+        if (!bytes) {
           const size = lengthBytesUTF8(errorText) + 1;
           errorPtr = _malloc(size);
-          stringToUTF8(errorText, errorPtr, size);
+          if (errorPtr !== 0) stringToUTF8(errorText, errorPtr, size);
         }
         {{{ makeDynCall('viiii', 'callback') }}}(requestId, dataPtr, length, errorPtr);
       } finally {
@@ -46,14 +56,13 @@ const elympicsplaypadreplayfiles = {
       return bytes;
     };
 
-    download().then(
-      function (bytes) {
+    download()
+      .then(function (bytes) {
         report(bytes, "");
-      },
-      function (/** @type {unknown} */ error) {
+      })
+      .catch(function (/** @type {unknown} */ error) {
         report(null, error instanceof Error ? error.message : String(error));
-      },
-    );
+      });
   },
 };
 

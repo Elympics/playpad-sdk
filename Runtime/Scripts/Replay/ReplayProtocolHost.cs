@@ -14,6 +14,7 @@ namespace ElympicsPlayPad.Replay
     {
         private const double PositionIntervalSeconds = 0.25;
         private const int MaxQueuedCommands = 256;
+        private const string ReleasedReason = "the replay is closed";
 
         private readonly Action<string> _sendReport;
         private readonly Func<double> _getSeconds;
@@ -28,6 +29,8 @@ namespace ElympicsPlayPad.Replay
         private double _lastPositionSeconds;
         private long _reportedAt;
         private bool _reportedPlaying;
+        private bool _reportedDrawing;
+        private bool _isReleased;
         private double _reportedSpeed;
 
         /// <param name="sendReport">Gets the JSON payload of each report.</param>
@@ -41,10 +44,12 @@ namespace ElympicsPlayPad.Replay
         /// <summary>Starts a run: reports <c>loaded</c> and the opening position, then answers the commands that arrived meanwhile.</summary>
         public void Attach(IReplayControl control)
         {
+            if (_isClosed)
+                return;
             Detach();
             _control = control;
             _isLoaded = true;
-            _isClosed = false;
+            _isReleased = false;
             _hasEnded = false;
             control.Ended += OnEnded;
             _sendReport(_writer.WriteLoaded(control));
@@ -55,15 +60,22 @@ namespace ElympicsPlayPad.Replay
                 Execute(command);
         }
 
-        /// <summary>Ends the run before it began. Ignored once <c>loaded</c> went out.</summary>
+        /// <summary>
+        /// Ends the host's run with <c>gave-up</c>, once, and for good: a later <see cref="Attach"/> is ignored, since the SDK may raise
+        /// <c>FailedToStart</c> after <c>Started</c> of the same launch. After <c>loaded</c> it reports the tick the run stopped at.
+        /// </summary>
         public void GiveUp(string reason)
         {
-            if (_isLoaded || _isClosed)
+            if (_isClosed)
                 return;
             _isClosed = true;
             _queuedCommands.Clear();
             _logger.WithMethodName().LogWarning($"Giving up the replay: {reason}");
-            _sendReport(_writer.WriteGaveUp(reason));
+            var alreadyEnded = _isLoaded && _hasEnded;
+            long? at = _control != null && _isLoaded ? _control.At : null;
+            Detach();
+            if (!alreadyEnded)
+                _sendReport(_writer.WriteGaveUp(reason, at));
         }
 
         /// <summary>Handles the <c>message</c> of a <c>ReplayCommand</c> web event.</summary>
@@ -74,6 +86,11 @@ namespace ElympicsPlayPad.Replay
             if (!ReplayCommandParser.TryParse(json, out var command, out var error))
             {
                 _logger.WithMethodName().LogWarning($"Ignoring a replay command: {error}.");
+                return;
+            }
+            if (_isReleased)
+            {
+                _sendReport(_writer.WriteRefused(command.N, ReleasedReason));
                 return;
             }
             if (!_isLoaded)
@@ -90,12 +107,17 @@ namespace ElympicsPlayPad.Replay
         {
             if (_control == null || !_isLoaded)
                 return;
+            if (_control.IsReleased)
+            {
+                ReleaseRun();
+                return;
+            }
             if (_control.IsPlaying)
             {
                 if (_getSeconds() - _lastPositionSeconds >= PositionIntervalSeconds)
                     SendPosition(false);
             }
-            else if (_reportedPlaying)
+            else if (_reportedPlaying || _control.IsDrawing != _reportedDrawing || _control.At != _reportedAt)
                 SendPosition(false);
         }
 
@@ -112,7 +134,13 @@ namespace ElympicsPlayPad.Replay
         private void Execute(ReplayCommand command)
         {
             var control = _control!;
-            var reason = Run(control, command);
+            if (control.IsReleased)
+            {
+                ReleaseRun();
+                _sendReport(_writer.WriteRefused(command.N, ReleasedReason));
+                return;
+            }
+            var reason = TryRun(control, command);
             if (reason != null)
             {
                 _sendReport(_writer.WriteRefused(command.N, reason));
@@ -122,6 +150,27 @@ namespace ElympicsPlayPad.Replay
             var moved = control.ConsumeMoved();
             if (moved || control.At != _reportedAt || control.IsPlaying != _reportedPlaying || control.Speed != _reportedSpeed)
                 SendPosition(moved);
+        }
+
+        private string? TryRun(IReplayControl control, ReplayCommand command)
+        {
+            try
+            {
+                return Run(control, command);
+            }
+            catch (Exception e)
+            {
+                _logger.WithMethodName().LogException(e);
+                return e.Message;
+            }
+        }
+
+        private void ReleaseRun()
+        {
+            if (_reportedPlaying)
+                SendPosition(false, true);
+            Detach();
+            _isReleased = true;
         }
 
         private static string? Run(IReplayControl control, ReplayCommand command)
@@ -165,14 +214,15 @@ namespace ElympicsPlayPad.Replay
             SendPosition(false);
         }
 
-        private void SendPosition(bool moved)
+        private void SendPosition(bool moved, bool forceStopped = false)
         {
             var control = _control!;
-            _sendReport(_writer.WritePosition(control, moved));
+            _sendReport(_writer.WritePosition(control, moved, forceStopped));
             _lastPositionSeconds = _getSeconds();
             _reportedAt = control.At;
-            _reportedPlaying = control.IsPlaying;
+            _reportedPlaying = !forceStopped && control.IsPlaying;
             _reportedSpeed = control.Speed;
+            _reportedDrawing = control.IsDrawing;
         }
     }
 }

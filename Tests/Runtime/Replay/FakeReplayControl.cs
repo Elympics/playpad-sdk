@@ -22,6 +22,8 @@ namespace ElympicsPlayPad.Tests.Replay
         public double Speed { get; set; } = 1;
         public bool IsDrawing { get; set; } = true;
         public double Progress { get; set; }
+        public bool IsReleased { get; set; }
+        public Exception? PlayException { get; set; }
 
         public string? PlayRefusal { get; set; }
         public string? MoveRefusal { get; set; }
@@ -33,6 +35,8 @@ namespace ElympicsPlayPad.Tests.Replay
         public string? Play()
         {
             Calls.Add("play");
+            if (PlayException != null)
+                throw PlayException;
             if (PlayRefusal != null)
                 return PlayRefusal;
             IsPlaying = true;

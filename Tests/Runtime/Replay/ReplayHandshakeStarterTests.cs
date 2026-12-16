@@ -112,6 +112,19 @@ namespace ElympicsPlayPad.Tests.Replay
         });
 
         [UnityTest]
+        public IEnumerator StartReplayAsync_DownloadNeverCompletes_GivesUpWhenTheTimeoutRuns() => UniTask.ToCoroutine(async () =>
+        {
+            SetupFiles();
+            _ = _fetcher.FetchAsync(default!, default).ReturnsForAnyArgs(call => UniTask.Never<byte[]>(call.ArgAt<CancellationToken>(1)));
+            var sut = new ReplayHandshakeStarter(_messaging, _fetcher, _launcher, _host, TimeSpan.FromMilliseconds(50));
+
+            await sut.StartReplayAsync(CancellationToken.None);
+
+            Assert.AreEqual(new[] { CreateGaveUp("Downloading the frames file timed out") }, _reports);
+            _ = _launcher.DidNotReceiveWithAnyArgs().LaunchAsync(default!, default, default);
+        });
+
+        [UnityTest]
         public IEnumerator StartReplayAsync_LaunchFails_GivesUpWithTheLauncherReason() => UniTask.ToCoroutine(async () =>
         {
             SetupFiles();
@@ -133,6 +146,29 @@ namespace ElympicsPlayPad.Tests.Replay
 
             LogAssert.ignoreFailingMessages = false;
             Assert.AreEqual(new[] { CreateGaveUp("Could not start the replay: boom") }, _reports);
+        });
+
+        [UnityTest]
+        public IEnumerator StartReplayAsync_CancelledByTheCallerDuringTheDownload_ThrowsWithoutGivingUp() => UniTask.ToCoroutine(async () =>
+        {
+            SetupFiles();
+            using var cts = new CancellationTokenSource();
+            _ = _fetcher.FetchAsync(default!, default).ReturnsForAnyArgs(call =>
+            {
+                cts.Cancel();
+                return UniTask.Never<byte[]>(call.ArgAt<CancellationToken>(1));
+            });
+
+            try
+            {
+                await _sut.StartReplayAsync(cts.Token);
+                Assert.Fail("expected cancellation");
+            }
+            catch (OperationCanceledException)
+            {
+            }
+
+            Assert.IsEmpty(_reports);
         });
 
         [UnityTest]

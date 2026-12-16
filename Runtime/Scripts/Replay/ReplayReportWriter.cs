@@ -46,12 +46,12 @@ namespace ElympicsPlayPad.Replay
         }
 
         /// <param name="moved">Written only as <c>true</c>: a move ran since the last position.</param>
-        public string WritePosition(IReplayControl control, bool moved)
+        public string WritePosition(IReplayControl control, bool moved, bool forceStopped = false)
         {
             _ = _builder.Clear();
             _ = _builder.Append("{\"kind\":\"position\",\"at\":");
             AppendInteger(control.At);
-            _ = _builder.Append(",\"playing\":").Append(control.IsPlaying ? "true" : "false")
+            _ = _builder.Append(",\"playing\":").Append(!forceStopped && control.IsPlaying ? "true" : "false")
                 .Append(",\"speed\":");
             AppendNumber(control.Speed);
             _ = _builder.Append(",\"drawing\":").Append(control.IsDrawing ? "true" : "false")
@@ -92,10 +92,12 @@ namespace ElympicsPlayPad.Replay
             return _builder.ToString();
         }
 
-        public string WriteGaveUp(string reason)
+        public string WriteGaveUp(string reason, long? at = null)
         {
             _ = _builder.Clear();
-            _ = _builder.Append("{\"kind\":\"ended\",\"why\":\"gave-up\",\"at\":null,\"reason\":");
+            _ = _builder.Append("{\"kind\":\"ended\",\"why\":\"gave-up\",\"at\":");
+            AppendNullableInteger(at);
+            _ = _builder.Append(",\"reason\":");
             AppendString(reason);
             _ = _builder.Append('}');
             return _builder.ToString();

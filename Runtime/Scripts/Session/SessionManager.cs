@@ -166,7 +166,11 @@ namespace ElympicsPlayPad.Session
             FinishSessionInfoUpdate?.Invoke();
             instance = this;
             if (gameMode == GameModes.Replay && _replayStarter != null)
-                _replayStarter.StartReplayAsync(_sessionManagerToken.Token).Forget(e => logger.LogException(e));
+                _replayStarter.StartReplayAsync(_sessionManagerToken.Token).Forget(e =>
+                {
+                    if (e is not OperationCanceledException)
+                        logger.LogException(e);
+                });
         }
 
         private async UniTask<HandshakeInfo> SetupHandshake()

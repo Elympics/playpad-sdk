@@ -21,6 +21,9 @@ namespace ElympicsPlayPad.Replay
         bool IsDrawing { get; }
         double Progress { get; }
 
+        /// <summary>True once the SDK dropped the controller (the match was torn down). It reports nothing then.</summary>
+        bool IsReleased { get; }
+
         /// <summary>Raised once per run, when playback reaches the end. Playback has stopped by then.</summary>
         event Action<ReplayEndReason, long>? Ended;
 
@@ -53,6 +56,7 @@ namespace ElympicsPlayPad.Replay
         public double Speed => _controller.Speed;
         public bool IsDrawing => _controller.IsDrawing;
         public double Progress => _controller.Progress;
+        public bool IsReleased => ReplayController.Current != _controller;
 
         public event Action<ReplayEndReason, long>? Ended
         {
