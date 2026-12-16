@@ -32,3 +32,4 @@ UDR0001 | Packages/com.daftmobile.elympics-playpad/Runtime/Scripts/ExternalCommu
 UDR0001 | Packages/com.daftmobile.elympics-playpad/Runtime/Scripts/JWT/JsonWebToken.cs | No method with RuntimeInitializeOnLoadMethod attribute
 UDR0001 | Packages/com.daftmobile.elympics-playpad/Runtime/Scripts/JWT/JwtPayload.cs | No method with RuntimeInitializeOnLoadMethod attribute
 UDR0001 | Packages/com.daftmobile.elympics-playpad/Runtime/Scripts/Session/SessionManager.cs | No method with RuntimeInitializeOnLoadMethod attribute
+UDR0004 | Packages/com.daftmobile.elympics-playpad/Runtime/Scripts/Replay/ReplayProtocolService.cs | Non-static method subscribed to static event in Unknown is not deregistered. Deregister it in OnDisable.
