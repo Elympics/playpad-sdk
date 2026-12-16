@@ -2,6 +2,7 @@
 using Elympics.SnapshotAnalysis;
 using ElympicsPlayPad.Replay;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace ElympicsPlayPad.Tests.Replay
 {
@@ -29,6 +30,29 @@ namespace ElympicsPlayPad.Tests.Replay
             StringAssert.Contains("\"mark\":null,\"cut\":110,", json);
             StringAssert.Contains("\"firstProgress\":0}", json);
         }
+
+        [System.Serializable]
+        private class RefusedReport
+        {
+            public string reason = "";
+        }
+
+        [Test]
+        public void WriteRefused_WithEveryControlCharacterQuoteAndBackslash_ParsesBackUnchanged()
+        {
+            var sb = new System.Text.StringBuilder("\"\\");
+            for (var c = '\u0001'; c < ' '; c++)
+                _ = sb.Append(c);
+            var reason = sb.ToString();
+
+            var parsed = JsonUtility.FromJson<RefusedReport>(_writer.WriteRefused(1, reason));
+
+            Assert.AreEqual(reason, parsed.reason);
+        }
+
+        [Test]
+        public void WriteRefused_WithANulCharacter_EscapesIt() =>
+            StringAssert.Contains("\"reason\":\"a\\u0000b\"", _writer.WriteRefused(1, "a\u0000b"));
 
         [Test]
         public void WriteLoaded_EscapesFactStrings()

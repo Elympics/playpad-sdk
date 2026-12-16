@@ -29,7 +29,7 @@ namespace ElympicsPlayPad.Tests.Replay
 
         private static string CreateCommand(int n, string kind, string extra = "") => $"{{\"n\":{n},\"kind\":\"{kind}\"{extra}}}";
 
-        private string PositionAt(long at, bool playing, double speed = 1, bool moved = false, double progress = 0, bool drawing = true) =>
+        private string CreatePosition(long at, bool playing, double speed = 1, bool moved = false, double progress = 0, bool drawing = true) =>
             System.FormattableString.Invariant($"{{\"kind\":\"position\",\"at\":{at},\"playing\":{(playing ? "true" : "false")},\"speed\":{speed},\"drawing\":{(drawing ? "true" : "false")},\"progress\":{progress}{(moved ? ",\"moved\":true" : "")}}}");
 
         [Test]
@@ -39,7 +39,7 @@ namespace ElympicsPlayPad.Tests.Replay
 
             Assert.AreEqual(2, _reports.Count);
             StringAssert.StartsWith("{\"kind\":\"loaded\",\"version\":3,", _reports[0]);
-            Assert.AreEqual(PositionAt(20, false), _reports[1]);
+            Assert.AreEqual(CreatePosition(20, false), _reports[1]);
         }
 
         [Test]
@@ -53,11 +53,11 @@ namespace ElympicsPlayPad.Tests.Replay
 
             Assert.AreEqual(6, _reports.Count);
             StringAssert.StartsWith("{\"kind\":\"loaded\"", _reports[0]);
-            Assert.AreEqual(PositionAt(20, false), _reports[1]);
+            Assert.AreEqual(CreatePosition(20, false), _reports[1]);
             Assert.AreEqual("{\"kind\":\"done\",\"n\":1}", _reports[2]);
-            Assert.AreEqual(PositionAt(20, true), _reports[3]);
+            Assert.AreEqual(CreatePosition(20, true), _reports[3]);
             Assert.AreEqual("{\"kind\":\"done\",\"n\":2}", _reports[4]);
-            Assert.AreEqual(PositionAt(20, true, 2), _reports[5]);
+            Assert.AreEqual(CreatePosition(20, true, 2), _reports[5]);
             Assert.AreEqual(new[] { "play", "speed 2" }, _control.Calls);
         }
 
@@ -69,7 +69,7 @@ namespace ElympicsPlayPad.Tests.Replay
 
             _sut.HandleCommand(CreateCommand(1, "play"));
 
-            Assert.AreEqual(new[] { "{\"kind\":\"done\",\"n\":1}", PositionAt(20, true) }, _reports);
+            Assert.AreEqual(new[] { "{\"kind\":\"done\",\"n\":1}", CreatePosition(20, true) }, _reports);
         }
 
         [Test]
@@ -102,7 +102,7 @@ namespace ElympicsPlayPad.Tests.Replay
 
             _sut.HandleCommand(CreateCommand(2, "speed", ",\"speed\":0.5"));
 
-            Assert.AreEqual(new[] { "{\"kind\":\"done\",\"n\":2}", PositionAt(20, false, 0.5) }, _reports);
+            Assert.AreEqual(new[] { "{\"kind\":\"done\",\"n\":2}", CreatePosition(20, false, 0.5) }, _reports);
         }
 
         [Test]
@@ -113,7 +113,7 @@ namespace ElympicsPlayPad.Tests.Replay
 
             _sut.HandleCommand(CreateCommand(3, "move", ",\"to\":50"));
 
-            Assert.AreEqual(new[] { "{\"kind\":\"done\",\"n\":3}", PositionAt(50, false, moved: true) }, _reports);
+            Assert.AreEqual(new[] { "{\"kind\":\"done\",\"n\":3}", CreatePosition(50, false, moved: true) }, _reports);
             Assert.AreEqual(new[] { "moveTo 50" }, _control.Calls);
         }
 
@@ -125,7 +125,7 @@ namespace ElympicsPlayPad.Tests.Replay
 
             _sut.HandleCommand(CreateCommand(3, "move", ",\"to\":20"));
 
-            Assert.AreEqual(new[] { "{\"kind\":\"done\",\"n\":3}", PositionAt(20, false, moved: true) }, _reports);
+            Assert.AreEqual(new[] { "{\"kind\":\"done\",\"n\":3}", CreatePosition(20, false, moved: true) }, _reports);
         }
 
         [Test]
@@ -246,7 +246,7 @@ namespace ElympicsPlayPad.Tests.Replay
             _seconds += 0.05;
             _control.At = 25;
             _sut.Update();
-            Assert.AreEqual(new[] { PositionAt(25, true) }, _reports);
+            Assert.AreEqual(new[] { CreatePosition(25, true) }, _reports);
 
             _seconds += 0.1;
             _sut.Update();
@@ -255,7 +255,7 @@ namespace ElympicsPlayPad.Tests.Replay
             _seconds += 0.15;
             _control.At = 40;
             _sut.Update();
-            Assert.AreEqual(PositionAt(40, true), _reports[1]);
+            Assert.AreEqual(CreatePosition(40, true), _reports[1]);
         }
 
         [Test]
@@ -270,7 +270,7 @@ namespace ElympicsPlayPad.Tests.Replay
             _sut.Update();
             _sut.Update();
 
-            Assert.AreEqual(new[] { PositionAt(20, false) }, _reports);
+            Assert.AreEqual(new[] { CreatePosition(20, false) }, _reports);
         }
 
         [Test]
@@ -306,7 +306,7 @@ namespace ElympicsPlayPad.Tests.Replay
             _control.RaiseEnded(reason, 110);
             _sut.Update();
 
-            Assert.AreEqual(new[] { $"{{\"kind\":\"ended\",\"why\":\"{why}\",\"at\":110}}", PositionAt(110, false) }, _reports);
+            Assert.AreEqual(new[] { $"{{\"kind\":\"ended\",\"why\":\"{why}\",\"at\":110}}", CreatePosition(110, false) }, _reports);
         }
 
         [Test]
@@ -367,6 +367,32 @@ namespace ElympicsPlayPad.Tests.Replay
         }
 
         [Test]
+        public void GiveUp_AfterTheControllerWasReleased_ReportsTheLastKnownTick()
+        {
+            _sut.Attach(_control);
+            _control.At = 55;
+            _sut.Update();
+            _control.IsReleased = true;
+            _sut.Update();
+            _reports.Clear();
+
+            _sut.GiveUp("late");
+
+            Assert.AreEqual(new[] { "{\"kind\":\"ended\",\"why\":\"gave-up\",\"at\":55,\"reason\":\"late\"}" }, _reports);
+        }
+
+        [Test]
+        public void HandleCommand_BeyondTheQueueLimitBeforeLoaded_IsRefused()
+        {
+            for (var n = 1; n <= 256; n++)
+                _sut.HandleCommand(CreateCommand(n, "play"));
+
+            _sut.HandleCommand(CreateCommand(257, "play"));
+
+            Assert.AreEqual(new[] { "{\"kind\":\"refused\",\"n\":257,\"reason\":\"too many commands before loaded\"}" }, _reports);
+        }
+
+        [Test]
         public void GiveUp_AfterTheRunEnded_ReportsNothingMore()
         {
             _sut.Attach(_control);
@@ -391,7 +417,7 @@ namespace ElympicsPlayPad.Tests.Replay
             _sut.Update();
             _sut.HandleCommand(CreateCommand(2, "stop"));
 
-            Assert.AreEqual(new[] { PositionAt(20, false), "{\"kind\":\"refused\",\"n\":2,\"reason\":\"the replay is closed\"}" }, _reports);
+            Assert.AreEqual(new[] { CreatePosition(20, false), "{\"kind\":\"refused\",\"n\":2,\"reason\":\"the replay is closed\"}" }, _reports);
             Assert.AreEqual(new[] { "play" }, _control.Calls);
         }
 
@@ -409,8 +435,8 @@ namespace ElympicsPlayPad.Tests.Replay
             Assert.AreEqual(new[]
             {
                 "{\"kind\":\"done\",\"n\":1}",
-                PositionAt(20, true),
-                PositionAt(20, false),
+                CreatePosition(20, true),
+                CreatePosition(20, false),
                 "{\"kind\":\"refused\",\"n\":2,\"reason\":\"the replay is closed\"}",
                 "{\"kind\":\"refused\",\"n\":3,\"reason\":\"the replay is closed\"}",
             }, _reports.Skip(2).ToArray());
@@ -446,7 +472,7 @@ namespace ElympicsPlayPad.Tests.Replay
         {
             _control.IsDrawing = false;
             _sut.Attach(_control);
-            Assert.AreEqual(PositionAt(20, false, drawing: false), _reports[1]);
+            Assert.AreEqual(CreatePosition(20, false, drawing: false), _reports[1]);
             _reports.Clear();
 
             _sut.Update();
@@ -454,7 +480,7 @@ namespace ElympicsPlayPad.Tests.Replay
             _sut.Update();
             _sut.Update();
 
-            Assert.AreEqual(new[] { PositionAt(20, false) }, _reports);
+            Assert.AreEqual(new[] { CreatePosition(20, false) }, _reports);
         }
 
         [Test]
@@ -466,7 +492,7 @@ namespace ElympicsPlayPad.Tests.Replay
             _control.At = 30;
             _sut.Update();
 
-            Assert.AreEqual(new[] { PositionAt(30, false) }, _reports);
+            Assert.AreEqual(new[] { CreatePosition(30, false) }, _reports);
         }
 
         [Test]
@@ -476,10 +502,14 @@ namespace ElympicsPlayPad.Tests.Replay
             _reports.Clear();
             _control.PlayException = new System.InvalidOperationException("boom");
             LogAssert.ignoreFailingMessages = true;
-
-            _sut.HandleCommand(CreateCommand(1, "play"));
-
-            LogAssert.ignoreFailingMessages = false;
+            try
+            {
+                _sut.HandleCommand(CreateCommand(1, "play"));
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = false;
+            }
             Assert.AreEqual(new[] { "{\"kind\":\"refused\",\"n\":1,\"reason\":\"boom\"}" }, _reports);
         }
 

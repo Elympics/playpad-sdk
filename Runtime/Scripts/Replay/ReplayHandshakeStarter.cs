@@ -28,7 +28,7 @@ namespace ElympicsPlayPad.Replay
     /// </summary>
     internal sealed class ReplayHandshakeStarter : IReplayStarter
     {
-        /// <summary>The host waits 20 s for the files request, so it goes out at once, and its answer gets a similar window.</summary>
+        /// <summary>The host waits 20 s for the files request, so it goes out at once, and its answer gets 30 s.</summary>
         internal static readonly TimeSpan FilesTimeout = TimeSpan.FromSeconds(30);
 
         internal static readonly TimeSpan DownloadTimeout = TimeSpan.FromSeconds(60);

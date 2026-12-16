@@ -1,6 +1,7 @@
 #nullable enable
 using System.Globalization;
 using System.Text;
+using Elympics.Core.Utils;
 using Elympics.SnapshotAnalysis;
 
 namespace ElympicsPlayPad.Replay
@@ -117,26 +118,6 @@ namespace ElympicsPlayPad.Replay
         private void AppendNumber(double value) =>
             _builder.Append(double.IsNaN(value) || double.IsInfinity(value) ? "0" : value.ToString("R", CultureInfo.InvariantCulture));
 
-        private void AppendString(string? text)
-        {
-            _ = _builder.Append('"');
-            if (text != null)
-            {
-                foreach (var c in text)
-                {
-                    _ = c switch
-                    {
-                        '"' => _builder.Append("\\\""),
-                        '\\' => _builder.Append("\\\\"),
-                        '\n' => _builder.Append("\\n"),
-                        '\r' => _builder.Append("\\r"),
-                        '\t' => _builder.Append("\\t"),
-                        < ' ' => _builder.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture)),
-                        _ => _builder.Append(c),
-                    };
-                }
-            }
-            _ = _builder.Append('"');
-        }
+        private void AppendString(string? text) => _builder.AppendJsonEscaped(text ?? string.Empty);
     }
 }

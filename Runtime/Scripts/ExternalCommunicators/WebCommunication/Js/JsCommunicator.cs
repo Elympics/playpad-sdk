@@ -34,7 +34,6 @@ namespace ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js
         [UsedImplicitly]
         public void HandleWebEvent(string messageObject)
         {
-            Debug.Log($"From JS: handle web event {HostMessageLogRedaction.Redact(messageObject)}");
             WebMessageReceived?.Invoke(messageObject);
         }
 

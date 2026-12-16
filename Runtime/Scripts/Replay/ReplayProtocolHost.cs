@@ -15,6 +15,7 @@ namespace ElympicsPlayPad.Replay
         private const double PositionIntervalSeconds = 0.25;
         private const int MaxQueuedCommands = 256;
         private const string ReleasedReason = "the replay is closed";
+        private const string QueueFullReason = "too many commands before loaded";
 
         private readonly Action<string> _sendReport;
         private readonly Func<double> _getSeconds;
@@ -28,6 +29,7 @@ namespace ElympicsPlayPad.Replay
         private bool _hasEnded;
         private double _lastPositionSeconds;
         private long _reportedAt;
+        private long? _lastKnownAt;
         private bool _reportedPlaying;
         private bool _reportedDrawing;
         private bool _isReleased;
@@ -69,8 +71,9 @@ namespace ElympicsPlayPad.Replay
         }
 
         /// <summary>
-        /// Ends the host's run with <c>gave-up</c>, once, and for good: a later <see cref="Attach"/> is ignored: after <c>ended gave-up</c>
-        /// the page treats the run as closed, and a handshake session has one launch. After <c>loaded</c> it reports the tick the run stopped at.
+        /// Ends the host's run with <c>gave-up</c>, once, and for good: a later <see cref="Attach"/> is ignored, because after <c>ended gave-up</c>
+        /// the page treats the run as closed and a handshake session has one launch. After <c>loaded</c> it reports the tick the run stopped at.
+        /// It sends nothing if the run already ended.
         /// </summary>
         public void GiveUp(string reason)
         {
@@ -80,7 +83,7 @@ namespace ElympicsPlayPad.Replay
             _queuedCommands.Clear();
             _logger.WithMethodName().LogWarning($"Giving up the replay: {reason}");
             var alreadyEnded = _isLoaded && _hasEnded;
-            long? at = _control != null && _isLoaded ? _control.At : null;
+            var at = _control != null && _isLoaded ? _control.At : _lastKnownAt;
             Detach();
             if (!alreadyEnded)
                 _sendReport(_writer.WriteGaveUp(reason, at));
@@ -105,6 +108,8 @@ namespace ElympicsPlayPad.Replay
             {
                 if (_queuedCommands.Count < MaxQueuedCommands)
                     _queuedCommands.Add(command);
+                else
+                    _sendReport(_writer.WriteRefused(command.N, QueueFullReason));
                 return;
             }
             Execute(command);
@@ -208,7 +213,7 @@ namespace ElympicsPlayPad.Replay
             if (command.To != ReplayValueKind.Number)
                 return "to must be a number";
             var to = command.ToValue;
-            if (Math.Floor(to) != to || Math.Abs(to) > 9007199254740991d)
+            if (Math.Floor(to) != to || Math.Abs(to) > ReplayCommandParser.MaxSafeInteger)
                 return "to must be a whole tick number";
             return control.MoveTo((long)to);
         }
@@ -228,6 +233,7 @@ namespace ElympicsPlayPad.Replay
             _sendReport(_writer.WritePosition(control, moved, forceStopped));
             _lastPositionSeconds = _getSeconds();
             _reportedAt = control.At;
+            _lastKnownAt = control.At;
             _reportedPlaying = !forceStopped && control.IsPlaying;
             _reportedSpeed = control.Speed;
             _reportedDrawing = control.IsDrawing;

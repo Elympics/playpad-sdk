@@ -46,7 +46,7 @@ namespace ElympicsPlayPad.Replay
     /// </summary>
     internal static class ReplayCommandParser
     {
-        private const double MaxSafeInteger = 9007199254740991d;
+        internal const double MaxSafeInteger = 9007199254740991d;
 
         /// <summary>False when the text isn't an object or <c>n</c> isn't a whole number of at least 1: there is nothing to answer then.</summary>
         public static bool TryParse(string? json, out ReplayCommand command, out string error)

@@ -141,10 +141,14 @@ namespace ElympicsPlayPad.Tests.Replay
             SetupFiles();
             _ = _launcher.LaunchAsync(default!, default, default).ReturnsForAnyArgs(_ => UniTask.FromException<string?>(new InvalidOperationException("boom")));
             LogAssert.ignoreFailingMessages = true;
-
-            await _sut.StartReplayAsync(CancellationToken.None);
-
-            LogAssert.ignoreFailingMessages = false;
+            try
+            {
+                await _sut.StartReplayAsync(CancellationToken.None);
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = false;
+            }
             Assert.AreEqual(new[] { CreateGaveUp("Could not start the replay: boom") }, _reports);
         });
 
