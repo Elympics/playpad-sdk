@@ -44,7 +44,7 @@ Commands go from the page to the game as the web event `ReplayCommand`, whose `m
 - `n` is a whole number from 1 up, chosen by the page, and echoed in the answer. A command with an invalid `n` is dropped and logged.
 - `move` needs exactly one of `to` (a whole tick) or `progress`. `0` counts as given.
 - Allowed speeds are 0.25, 0.5, 1, 2, 4 and 8.
-- Commands that arrive before `loaded` are queued (up to 256) and answered after it. Past 256 each one is refused at once. If the replay gives up instead, the queued ones get no answer.
+- Commands that arrive before `loaded` are queued (up to 256) and answered after it. Past 256 each one is refused at once. If the replay gives up instead, the queued ones get no answer. If a replay the game starts fails to start, they stay queued, and a later launch answers them after its `loaded`.
 
 ### Reports
 
