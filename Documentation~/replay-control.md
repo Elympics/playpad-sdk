@@ -44,7 +44,7 @@ Commands go from the page to the game as the web event `ReplayCommand`, whose `m
 - `n` is a whole number from 1 up, chosen by the page, and echoed in the answer. A command with an invalid `n` is dropped and logged.
 - `move` needs exactly one of `to` (a whole tick) or `progress`. `0` counts as given.
 - Allowed speeds are 0.25, 0.5, 1, 2, 4 and 8.
-- Commands that arrive before `loaded` are queued (up to 256) and answered after it. Past 256 each one is refused at once. If the replay gives up instead, the queued ones get no answer. If a replay the game starts fails to start, they stay queued, and a later launch answers them after its `loaded`.
+- Commands that arrive before the first `loaded` are queued (up to 256) and answered after it. Past 256 each one is refused at once. If the replay gives up instead, the queued ones get no answer. If a replay the game starts fails to start, they stay queued, and a later launch answers them after its `loaded`.
 
 ### Reports
 
@@ -53,7 +53,7 @@ Commands go from the page to the game as the web event `ReplayCommand`, whose `m
 | `loaded` | `{"kind":"loaded","version":3,"unit":"tick","commands":["play","stop","move","speed"],"first":…,"last":…,"mark":…\|null,"cut":…\|null,"tickMs":…,"facts":{"gameId","matchId","versionId","versionName","shownUserId"},"firstProgress":…}` | Once per started replay, when it is ready |
 | `position` | `{"kind":"position","at":…,"playing":…,"speed":…,"drawing":…,"progress":…}` plus `"moved":true` after a move | After `loaded`, after a command that changed something, every 250 ms of real time while playing, once when playing stops, while paused when `drawing` or `at` change, and, if it was playing, once as `playing:false` when the SDK releases the controller |
 | `done` | `{"kind":"done","n":…}` | A command was carried out. Comes before its `position` |
-| `refused` | `{"kind":"refused","n":…,"reason":"…"}` | A command was not carried out. Comes before any `position`. After a release it follows the `playing:false` position |
+| `refused` | `{"kind":"refused","n":…,"reason":"…"}` | A command was not carried out. Gets no `position` of its own. After a release it follows the `playing:false` position |
 | `ended` | `{"kind":"ended","why":"last"\|"cut","at":…}` | The replay reached its last or cut tick. One per loaded replay, then `position {playing:false}`. A later visit to the end after a seek back sends only `position {playing:false}` |
 | `ended` (gave up) | `{"kind":"ended","why":"gave-up","at":null,"reason":"…"}` | The replay could not start on the URL or handshake path, so it replaces `loaded`; or it failed after `loaded` on the handshake path, and then `at` is the tick it stopped at. After it the run is closed (see [Ways in](#ways-in)). A replay that fails after start on the URL or game path, or is torn down after start without a failure (match end, return to boot) on any path, only releases the controller: the page gets `position {playing:false}` if it was playing, and later commands get `refused "the replay is closed"` until a later launch sends a new `loaded` |
 
