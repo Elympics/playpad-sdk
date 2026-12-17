@@ -21,7 +21,7 @@ namespace ElympicsPlayPad.Replay
             _gameId = gameId;
         }
 
-        public async UniTask<string?> LaunchAsync(byte[] fileBytes, Guid shownUserId, CancellationToken ct)
+        public async UniTask<string?> LaunchAsync(byte[] fileBytes, Guid? shownUserId, int? shownPlayerIndex, CancellationToken ct)
         {
             SnapshotAnalysisRetriever retriever;
             try
@@ -33,7 +33,7 @@ namespace ElympicsPlayPad.Replay
                 return $"Could not read the replay file: {e.Message}";
             }
 
-            var data = new SnapshotReplayLaunchData(retriever, shownUserId, null, startPaused: true);
+            var data = new SnapshotReplayLaunchData(retriever, shownUserId, shownPlayerIndex, startPaused: true);
             var result = await _launcher.LaunchSnapshotReplayAsync(_gameId, data, ct: ct);
             return result.Success ? null : result.Message;
         }
