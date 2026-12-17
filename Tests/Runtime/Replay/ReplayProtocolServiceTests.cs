@@ -52,6 +52,14 @@ namespace ElympicsPlayPad.Tests.Replay
         }
 
         [Test]
+        public void Dispose_UnregistersTheReplayCommandReceiver()
+        {
+            _sut.Dispose();
+
+            _messaging.Received(1).UnregisterIWebEventReceiver(_sut, WebMessageTypes.ReplayCommand);
+        }
+
+        [Test]
         public void OnWebMessage_BeforeTheReplayLoaded_SendsNothing()
         {
             _sut.OnWebMessage(new WebMessage { type = WebMessageTypes.ReplayCommand, message = "{\"n\":1,\"kind\":\"play\"}" });

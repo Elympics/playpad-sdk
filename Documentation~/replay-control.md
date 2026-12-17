@@ -48,11 +48,11 @@ Commands go from the page to the game as the web event `ReplayCommand`, whose `m
 | Kind | Shape | When |
 |---|---|---|
 | `loaded` | `{"kind":"loaded","version":3,"unit":"tick","commands":["play","stop","move","speed"],"first":…,"last":…,"mark":…\|null,"cut":…\|null,"tickMs":…,"facts":{"gameId","matchId","versionId","versionName","shownUserId"},"firstProgress":…}` | Once, when the replay is ready |
-| `position` | `{"kind":"position","at":…,"playing":…,"speed":…,"drawing":…,"progress":…}` plus `"moved":true` after a move | After `loaded`, after a command that changed something, every 250 ms of real time while playing, once when playing stops, while paused when `drawing` or `at` change, and once as `playing:false` when the SDK releases the controller |
+| `position` | `{"kind":"position","at":…,"playing":…,"speed":…,"drawing":…,"progress":…}` plus `"moved":true` after a move | After `loaded`, after a command that changed something, every 250 ms of real time while playing, once when playing stops, while paused when `drawing` or `at` change, and, if it was playing, once as `playing:false` when the SDK releases the controller |
 | `done` | `{"kind":"done","n":…}` | A command was carried out. Comes before its `position` |
 | `refused` | `{"kind":"refused","n":…,"reason":"…"}` | A command was not carried out. Comes before any `position`. After a release it follows the `playing:false` position |
-| `ended` | `{"kind":"ended","why":"last"\|"cut","at":…}` | The replay reached its last or cut tick. Once per run, then `position {playing:false}` |
-| `ended` (gave up) | `{"kind":"ended","why":"gave-up","at":null,"reason":"…"}` | The replay could not start, so it replaces `loaded`; or it failed after `loaded`, and then `at` is the tick it stopped at. After it the run is closed |
+| `ended` | `{"kind":"ended","why":"last"\|"cut","at":…}` | The replay reached its last or cut tick. One per loaded replay, then `position {playing:false}`. A later visit to the end after a seek back sends only `position {playing:false}` |
+| `ended` (gave up) | `{"kind":"ended","why":"gave-up","at":null,"reason":"…"}` | The replay could not start, so it replaces `loaded`; or it failed after `loaded` on the handshake path, and then `at` is the tick it stopped at. After it the run is closed. On the URL launch path a failure after start only releases the controller: the page gets `position {playing:false}` if it was playing, then `refused "the replay is closed"` |
 
 Ticks and `n` are integers. `tickMs`, `speed` and `progress` are numbers. `mark`, `cut` and `at` are `null` when absent. `moved` is only ever `true`.
 
