@@ -191,20 +191,20 @@ namespace ElympicsPlayPad.Tests.Replay
         private static async UniTask<List<string>> CaptureWarningsAsync(Func<UniTask> action)
         {
             var warnings = new List<string>();
-            void OnLog(string condition, string stackTrace, LogType type)
+            void RecordWarning(string condition, string stackTrace, LogType type)
             {
                 if (type == LogType.Warning)
                     warnings.Add(condition);
             }
 
-            Application.logMessageReceived += OnLog;
+            Application.logMessageReceived += RecordWarning;
             try
             {
                 await action();
             }
             finally
             {
-                Application.logMessageReceived -= OnLog;
+                Application.logMessageReceived -= RecordWarning;
             }
             return warnings;
         }
