@@ -24,7 +24,7 @@ namespace ElympicsPlayPad.Replay
         /// <summary>True once the SDK dropped the controller (the match was torn down). It reports nothing then.</summary>
         bool IsReleased { get; }
 
-        /// <summary>Raised each time playback reaches the end; the host forwards only the first. Playback has stopped by then.</summary>
+        /// <summary>Raised once per controller, when playback first reaches the end. Playback has stopped by then.</summary>
         event Action<ReplayEndReason, long>? Ended;
 
         /// <remarks>Each command returns null when done, else the reason it was refused.</remarks>

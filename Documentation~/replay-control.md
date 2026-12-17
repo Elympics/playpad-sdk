@@ -52,7 +52,7 @@ Commands go from the page to the game as the web event `ReplayCommand`, whose `m
 | `done` | `{"kind":"done","n":…}` | A command was carried out. Comes before its `position` |
 | `refused` | `{"kind":"refused","n":…,"reason":"…"}` | A command was not carried out. Comes before any `position`. After a release it follows the `playing:false` position |
 | `ended` | `{"kind":"ended","why":"last"\|"cut","at":…}` | The replay reached its last or cut tick. One per loaded replay, then `position {playing:false}`. A later visit to the end after a seek back sends only `position {playing:false}` |
-| `ended` (gave up) | `{"kind":"ended","why":"gave-up","at":null,"reason":"…"}` | The replay could not start, so it replaces `loaded`; or it failed after `loaded` on the handshake path, and then `at` is the tick it stopped at. After it the run is closed. On the URL launch path a failure after start only releases the controller: the page gets `position {playing:false}` if it was playing, then `refused "the replay is closed"` |
+| `ended` (gave up) | `{"kind":"ended","why":"gave-up","at":null,"reason":"…"}` | The replay could not start, so it replaces `loaded`; or it failed after `loaded` on the handshake path, and then `at` is the tick it stopped at. After it the run is closed. On the URL launch path a failure after start only releases the controller: the page gets `position {playing:false}` if it was playing, and any later command gets `refused "the replay is closed"` |
 
 Ticks and `n` are integers. `tickMs`, `speed` and `progress` are numbers. `mark`, `cut` and `at` are `null` when absent. `moved` is only ever `true`.
 
