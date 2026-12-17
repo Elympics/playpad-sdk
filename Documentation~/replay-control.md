@@ -1,6 +1,6 @@
 # Replay control
 
-A host page (for example a match viewer) can play, stop, seek and change the speed of a snapshot replay inside the game's iframe, and gets live reports back. PlayPad implements the game side of replay control protocol 3, on top of the SDK's `ReplayController`. The game writes no code for it.
+A host page (for example a match viewer) can play, stop, seek and change the speed of a snapshot replay inside the game's iframe, and gets live reports back. PlayPad implements the game side of replay control protocol 3, on top of the SDK's `ReplayController`. The game writes no code for it: in the handshake path it gets the offline mode `replay` and, like for any offline value it doesn't know, starts nothing (see [offline-game-modes.md](offline-game-modes.md)).
 
 ## Two ways in
 
@@ -17,7 +17,7 @@ The handshake path is an offline mode (see [offline-game-modes.md](offline-game-
 { "framesFile": "https://...", "shownUserId": "<guid>", "protocolVersions": [3] }
 ```
 
-The host waits 20 s for the request. PlayPad gives up, with a reason, when the request fails, `framesFile` or `shownUserId` is missing or not a user ID, `protocolVersions` lacks `3`, the download fails or takes longer than 60 s, or the SDK refuses the replay.
+PlayPad sends the request right after the handshake (the host waits 20 s for it) and waits 30 s for the answer. PlayPad gives up, with a reason, when the request fails or gets no answer in 30 s, `framesFile` or `shownUserId` is missing or not a user ID, `protocolVersions` lacks `3`, the download fails or takes longer than 60 s, or the SDK refuses the replay.
 
 ### Frames file download
 
@@ -41,7 +41,7 @@ Commands go from the page to the game as the web event `ReplayCommand`, whose `m
 - `n` is a whole number from 1 up, chosen by the page, and echoed in the answer. A command with an invalid `n` is dropped and logged.
 - `move` needs exactly one of `to` (a whole tick) or `progress`. `0` counts as given.
 - Allowed speeds are 0.25, 0.5, 1, 2, 4 and 8.
-- Commands that arrive before `loaded` are queued (up to 256) and answered after it.
+- Commands that arrive before `loaded` are queued (up to 256) and answered after it. Past 256 each one is refused at once. If the replay gives up instead, the queued ones get no answer.
 
 ### Reports
 
@@ -52,10 +52,10 @@ Commands go from the page to the game as the web event `ReplayCommand`, whose `m
 | `done` | `{"kind":"done","n":…}` | A command was carried out. Comes before its `position` |
 | `refused` | `{"kind":"refused","n":…,"reason":"…"}` | A command was not carried out. Comes before any `position`. After a release it follows the `playing:false` position |
 | `ended` | `{"kind":"ended","why":"last"\|"cut","at":…}` | The replay reached its last or cut tick. One per loaded replay, then `position {playing:false}`. A later visit to the end after a seek back sends only `position {playing:false}` |
-| `ended` (gave up) | `{"kind":"ended","why":"gave-up","at":null,"reason":"…"}` | The replay could not start, so it replaces `loaded`; or it failed after `loaded` on the handshake path, and then `at` is the tick it stopped at. After it the run is closed. On the URL launch path a failure after start only releases the controller: the page gets `position {playing:false}` if it was playing, and any later command gets `refused "the replay is closed"` |
+| `ended` (gave up) | `{"kind":"ended","why":"gave-up","at":null,"reason":"…"}` | The replay could not start, so it replaces `loaded`; or it failed after `loaded` on the handshake path, and then `at` is the tick it stopped at. After it the run is closed and later commands get no answer. On the URL launch path a failure after start only releases the controller: the page gets `position {playing:false}` if it was playing, and any later command gets `refused "the replay is closed"` |
 
 Ticks and `n` are integers. `tickMs`, `speed` and `progress` are numbers. `mark`, `cut` and `at` are `null` when absent. `moved` is only ever `true`.
 
 ## Declaring support
 
-The WebGL post-process step writes `replayControlProtocols: [3]` into `Build.elympicsmeta.json`, so the host knows the build can be driven before it loads it.
+The WebGL post-process step writes `replayControlProtocols: [3]` into `<output folder name>.elympicsmeta.json` in the build's `Build/` folder (`Build.elympicsmeta.json` when the output folder is named `Build`), so the host knows the build can be driven before it loads it.
