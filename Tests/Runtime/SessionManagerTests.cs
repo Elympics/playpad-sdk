@@ -13,6 +13,7 @@ using ElympicsPlayPad.ExternalCommunicators.Authentication.Models;
 using ElympicsPlayPad.ExternalCommunicators.GameStatus;
 using ElympicsPlayPad.ExternalCommunicators.GameStatus.Models;
 using ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js;
+using ElympicsPlayPad.Replay;
 using ElympicsPlayPad.Session;
 using ElympicsPlayPad.Session.Exceptions;
 using ElympicsPlayPad.Tests.Lobby.Common;
@@ -216,6 +217,33 @@ namespace ElympicsPlayPad.Tests
             Assert.AreEqual("onboarding", ((ISessionManager)_sut).GameMode);
             Assert.AreEqual(1, finishedCount);
             _ = AuthMock.DidNotReceiveWithAnyArgs().Authenticate();
+        });
+
+        [UnityTest]
+        public IEnumerator AuthenticateFromExternalAndConnect_ReplayGameMode_StartsTheReplayOnce() => UniTask.ToCoroutine(async () =>
+        {
+            var starter = Substitute.For<IReplayStarter>();
+            _ = starter.StartReplayAsync(default).ReturnsForAnyArgs(UniTask.CompletedTask);
+            _sut.Init(new AuthFactory(), PlaypadCommunicatorMock, starter);
+            SetupHandshakeResult("replay", LaunchMode.Gameplay);
+
+            await _sut.AuthenticateFromExternalAndConnect();
+
+            Assert.AreEqual("replay", _sut.GameMode);
+            Assert.IsTrue(_sut.IsOffline);
+            _ = starter.ReceivedWithAnyArgs(1).StartReplayAsync(default);
+        });
+
+        [UnityTest]
+        public IEnumerator AuthenticateFromExternalAndConnect_OtherOfflineGameMode_DoesNotStartTheReplay() => UniTask.ToCoroutine(async () =>
+        {
+            var starter = Substitute.For<IReplayStarter>();
+            _sut.Init(new AuthFactory(), PlaypadCommunicatorMock, starter);
+            SetupHandshakeResult("onboarding", LaunchMode.Gameplay);
+
+            await _sut.AuthenticateFromExternalAndConnect();
+
+            _ = starter.DidNotReceiveWithAnyArgs().StartReplayAsync(default);
         });
 
         [UnityTest]

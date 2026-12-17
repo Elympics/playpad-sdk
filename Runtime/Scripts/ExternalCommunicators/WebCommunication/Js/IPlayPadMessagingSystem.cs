@@ -19,6 +19,9 @@ namespace ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js
         void SendVoidMessage<TInput>(string messageType, TInput? payload = null)
             where TInput : struct;
 
+        /// <param name="payload">Raw JSON, spliced into the message as it is.</param>
+        void SendVoidMessageStringified(string messageType, string payload);
+
         void RegisterIWebEventReceiver(IWebMessageReceiver receiver, string messageType);
         void RegisterIWebEventReceiver(IWebMessageReceiver receiver, params string[] messageTypes);
 

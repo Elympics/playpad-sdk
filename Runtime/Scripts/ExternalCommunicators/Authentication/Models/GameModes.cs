@@ -7,6 +7,9 @@ namespace ElympicsPlayPad.ExternalCommunicators.Authentication.Models
     {
         internal const string Standard = "standard";
 
+        /// <summary>The host replays a recorded match in the game; see <c>Documentation~/replay-control.md</c>.</summary>
+        internal const string Replay = "replay";
+
         /// <returns>The trimmed mode, or <c>null</c> for the standard flow (missing, blank or "standard").</returns>
         internal static string? Normalize(string? gameMode)
         {
