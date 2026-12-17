@@ -1,17 +1,18 @@
 # Replay control
 
-A host page (for example a match viewer) can play, stop, seek and change the speed of a snapshot replay inside the game's iframe, and gets live reports back. PlayPad implements the game side of replay control protocol 3, on top of the SDK's `ReplayController`. The game writes no code for it: in the handshake path it gets the offline mode `replay` and, like for any offline value it doesn't know, starts nothing (see [offline-game-modes.md](offline-game-modes.md)).
+A host page (for example a match viewer) can play, stop, seek and change the speed of a snapshot replay inside the game's iframe, and gets live reports back. PlayPad implements the game side of replay control protocol 3, on top of the SDK's `ReplayController`. For the URL and handshake ways the game writes no code: in the handshake path it gets the offline mode `replay` and, like for any offline value it doesn't know, starts nothing (see [offline-game-modes.md](offline-game-modes.md)).
 
-## Two ways in
+## Ways in
 
-Both ways give the host the same reports.
+Every way gives the host the same reports, except when the replay fails (see `ended` (gave up) below).
 
 | Launch | How it starts | Starts |
 |---|---|---|
 | URL | The page opens the game with `elympicsLaunchMode=snapshotReplay` and the SDK's replay parameters. The game's own bootstrap launches it. | Playing |
 | Handshake | The handshake carries `gameMode: "replay"`. PlayPad itself requests the files, downloads and loads them, and launches the replay, without the game. | Paused |
+| Game | The game starts a replay itself with the SDK's `ElympicsMatchLauncher.Instance.LaunchSnapshotReplayAsync`, outside the `replay` offline mode. PlayPad attaches to every replay the SDK starts. | Playing |
 
-The host also gets reports for a replay the game starts itself with the public `LobbyClient.WatchReplay`: PlayPad attaches to every replay the SDK starts. Each started replay sends its own `loaded`. After a give-up the run is closed, so later launches are ignored and send no `loaded`.
+Each started replay sends its own `loaded`. After `ended` with `why: "gave-up"` the run is closed for good: PlayPad doesn't report later launches (the replay still plays, but the page gets nothing for it) and doesn't answer commands. A release (see `ended` (gave up) below) doesn't close the run: a later launch sends its own `loaded`. A replay the game starts itself that fails to start sends the page no replay report (the game gets the failed launch result).
 
 The handshake path is an offline mode (see [offline-game-modes.md](offline-game-modes.md)): no authentication, matchmaking or lobby. After the handshake, PlayPad sends `GetReplayFiles {}` and the host answers
 
@@ -54,7 +55,7 @@ Commands go from the page to the game as the web event `ReplayCommand`, whose `m
 | `done` | `{"kind":"done","n":…}` | A command was carried out. Comes before its `position` |
 | `refused` | `{"kind":"refused","n":…,"reason":"…"}` | A command was not carried out. Comes before any `position`. After a release it follows the `playing:false` position |
 | `ended` | `{"kind":"ended","why":"last"\|"cut","at":…}` | The replay reached its last or cut tick. One per loaded replay, then `position {playing:false}`. A later visit to the end after a seek back sends only `position {playing:false}` |
-| `ended` (gave up) | `{"kind":"ended","why":"gave-up","at":null,"reason":"…"}` | The replay could not start, so it replaces `loaded`; or it failed after `loaded` on the handshake path, and then `at` is the tick it stopped at. After it the run is closed and later commands get no answer. On the URL launch path a failure after start only releases the controller: the page gets `position {playing:false}` if it was playing, and any later command gets `refused "the replay is closed"` |
+| `ended` (gave up) | `{"kind":"ended","why":"gave-up","at":null,"reason":"…"}` | The replay could not start on the URL or handshake path, so it replaces `loaded`; or it failed after `loaded` on the handshake path, and then `at` is the tick it stopped at. After it the run is closed (see [Ways in](#ways-in)). A replay that fails after start on the URL or game path, or is torn down after start without a failure (match end, return to boot) on any path, only releases the controller: the page gets `position {playing:false}` if it was playing, and later commands get `refused "the replay is closed"` until a later launch sends a new `loaded` |
 
 Ticks and `n` are integers. `tickMs`, `speed` and `progress` are numbers. `mark`, `cut` and `at` are `null` when absent. `moved` is only ever `true`.
 
