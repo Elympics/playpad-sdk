@@ -19,6 +19,7 @@ namespace ElympicsPlayPad.Tests.Replay
         [SetUp]
         public void SetUp()
         {
+            ReplayController.ResetStatics();
             _reports.Clear();
             _messaging = Substitute.For<IPlayPadMessagingSystem>();
             _messaging.When(messaging => messaging.SendVoidMessageStringified(VoidMessageTypes.ReplayReport, Arg.Any<string>()))
@@ -27,7 +28,11 @@ namespace ElympicsPlayPad.Tests.Replay
         }
 
         [TearDown]
-        public void TearDown() => _sut.Dispose();
+        public void TearDown()
+        {
+            _sut.Dispose();
+            ReplayController.ResetStatics();
+        }
 
         [Test]
         public void Constructor_ListensForReplayCommands() =>
@@ -60,11 +65,14 @@ namespace ElympicsPlayPad.Tests.Replay
         }
 
         [Test]
-        public void OnWebMessage_BeforeTheReplayLoaded_SendsNothing()
+        public void OnWebMessage_ReplayCommand_ReachesTheAttachedHost()
         {
+            var fake = new FakeReplayControl();
+            _sut.Host.Attach(fake);
+
             _sut.OnWebMessage(new WebMessage { type = WebMessageTypes.ReplayCommand, message = "{\"n\":1,\"kind\":\"play\"}" });
 
-            Assert.IsEmpty(_reports);
+            CollectionAssert.AreEqual(new[] { "play" }, fake.Calls);
         }
     }
 }

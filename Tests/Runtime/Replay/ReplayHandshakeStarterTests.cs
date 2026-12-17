@@ -42,8 +42,10 @@ namespace ElympicsPlayPad.Tests.Replay
         public void TearDown() => _host.Dispose();
 
         private void SetupFiles(string? framesFile = "https://files/frames.bin", string? shownUserId = UserId, int[]? protocolVersions = null) =>
-            _messaging.SendRequestMessage<EmptyPayload, GetReplayFilesResponse>(default!, default, default, default).ReturnsForAnyArgs(
-                UniTask.FromResult(new GetReplayFilesResponse { framesFile = framesFile, shownUserId = shownUserId, protocolVersions = protocolVersions ?? new[] { 1, 3 } }));
+            SetupAnswer(new GetReplayFilesResponse { framesFile = framesFile, shownUserId = shownUserId, protocolVersions = protocolVersions ?? new[] { 1, 3 } });
+
+        private void SetupAnswer(GetReplayFilesResponse answer) =>
+            _messaging.SendRequestMessage<EmptyPayload, GetReplayFilesResponse>(default!, default, default, default).ReturnsForAnyArgs(UniTask.FromResult(answer));
 
         private static string CreateGaveUp(string reason) => $"{{\"kind\":\"ended\",\"why\":\"gave-up\",\"at\":null,\"reason\":\"{reason}\"}}";
 
@@ -92,6 +94,17 @@ namespace ElympicsPlayPad.Tests.Replay
         public void StartReplayAsync_HostWithoutProtocol3_GivesUp(int[] versions)
         {
             SetupFiles(protocolVersions: versions);
+
+            _sut.StartReplayAsync(CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.AreEqual(new[] { CreateGaveUp("The host doesn't speak replay control protocol 3.") }, _reports);
+            _ = _fetcher.DidNotReceiveWithAnyArgs().FetchAsync(default!, default);
+        }
+
+        [Test]
+        public void StartReplayAsync_AnswerWithoutProtocolVersions_GivesUp()
+        {
+            SetupAnswer(new GetReplayFilesResponse { framesFile = "https://files/frames.bin", shownUserId = UserId, protocolVersions = null });
 
             _sut.StartReplayAsync(CancellationToken.None).GetAwaiter().GetResult();
 

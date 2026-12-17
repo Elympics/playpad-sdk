@@ -11,6 +11,8 @@ Both ways give the host the same reports.
 | URL | The page opens the game with `elympicsLaunchMode=snapshotReplay` and the SDK's replay parameters. The game's own bootstrap launches it. | Playing |
 | Handshake | The handshake carries `gameMode: "replay"`. PlayPad itself requests the files, downloads and loads them, and launches the replay, without the game. | Paused |
 
+The host also gets reports for a replay the game starts itself with the public `LobbyClient.WatchReplay`: PlayPad attaches to every replay the SDK starts. Each started replay sends its own `loaded`. After a give-up the run is closed, so later launches are ignored and send no `loaded`.
+
 The handshake path is an offline mode (see [offline-game-modes.md](offline-game-modes.md)): no authentication, matchmaking or lobby. After the handshake, PlayPad sends `GetReplayFiles {}` and the host answers
 
 ```json
@@ -47,7 +49,7 @@ Commands go from the page to the game as the web event `ReplayCommand`, whose `m
 
 | Kind | Shape | When |
 |---|---|---|
-| `loaded` | `{"kind":"loaded","version":3,"unit":"tick","commands":["play","stop","move","speed"],"first":…,"last":…,"mark":…\|null,"cut":…\|null,"tickMs":…,"facts":{"gameId","matchId","versionId","versionName","shownUserId"},"firstProgress":…}` | Once, when the replay is ready |
+| `loaded` | `{"kind":"loaded","version":3,"unit":"tick","commands":["play","stop","move","speed"],"first":…,"last":…,"mark":…\|null,"cut":…\|null,"tickMs":…,"facts":{"gameId","matchId","versionId","versionName","shownUserId"},"firstProgress":…}` | Once per started replay, when it is ready |
 | `position` | `{"kind":"position","at":…,"playing":…,"speed":…,"drawing":…,"progress":…}` plus `"moved":true` after a move | After `loaded`, after a command that changed something, every 250 ms of real time while playing, once when playing stops, while paused when `drawing` or `at` change, and, if it was playing, once as `playing:false` when the SDK releases the controller |
 | `done` | `{"kind":"done","n":…}` | A command was carried out. Comes before its `position` |
 | `refused` | `{"kind":"refused","n":…,"reason":"…"}` | A command was not carried out. Comes before any `position`. After a release it follows the `playing:false` position |

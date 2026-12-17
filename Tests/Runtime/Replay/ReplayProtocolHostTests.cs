@@ -184,6 +184,18 @@ namespace ElympicsPlayPad.Tests.Replay
         }
 
         [Test]
+        public void HandleCommand_MoveToBeyondTheSafeIntegerRange_IsRefusedAsNotAWholeTickNumber()
+        {
+            _sut.Attach(_control);
+            _reports.Clear();
+
+            _sut.HandleCommand(CreateCommand(6, "move", ",\"to\":1e300"));
+
+            Assert.IsEmpty(_control.Calls);
+            Assert.AreEqual(new[] { "{\"kind\":\"refused\",\"n\":6,\"reason\":\"to must be a whole tick number\"}" }, _reports);
+        }
+
+        [Test]
         public void HandleCommand_SpeedWithoutAValue_IsRefused()
         {
             _sut.Attach(_control);
@@ -239,20 +251,20 @@ namespace ElympicsPlayPad.Tests.Replay
             _sut.Update();
             _reports.Clear();
 
-            _seconds += 0.2;
+            _seconds += 0.125;
             _sut.Update();
             Assert.IsEmpty(_reports);
 
-            _seconds += 0.05;
+            _seconds += 0.125;
             _control.At = 25;
             _sut.Update();
             Assert.AreEqual(new[] { CreatePosition(25, true) }, _reports);
 
-            _seconds += 0.1;
+            _seconds += 0.0625;
             _sut.Update();
             Assert.AreEqual(1, _reports.Count, "per tick or frame is too often");
 
-            _seconds += 0.15;
+            _seconds += 0.1875;
             _control.At = 40;
             _sut.Update();
             Assert.AreEqual(CreatePosition(40, true), _reports[1]);

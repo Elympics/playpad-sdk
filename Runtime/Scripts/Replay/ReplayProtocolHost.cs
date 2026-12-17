@@ -115,7 +115,7 @@ namespace ElympicsPlayPad.Replay
             Execute(command);
         }
 
-        /// <summary>Call every frame: sends the position every 250 ms of real time while playing, and once when playback has stopped.</summary>
+        /// <summary>Call every frame: sends the position every 250 ms of real time while playing; while not playing, once after each change of tick or drawing state (the stop included).</summary>
         public void Update()
         {
             if (_control == null || !_isLoaded)
