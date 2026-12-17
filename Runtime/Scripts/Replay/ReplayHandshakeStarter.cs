@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Globalization;
 using System.Threading;
 using Elympics.Core.Logger;
 using Elympics.Cysharp.Threading.Tasks;
@@ -89,7 +90,7 @@ namespace ElympicsPlayPad.Replay
             if (files.protocolVersions == null || Array.IndexOf(files.protocolVersions, ReplayReportWriter.ProtocolVersion) < 0)
                 return $"The host doesn't speak replay control protocol {ReplayReportWriter.ProtocolVersion}.";
             var shownUserId = ParseShownUserId(files.shownUserId);
-            int? shownPlayerIndex = files.shownPlayerIndex >= 0 ? files.shownPlayerIndex : null;
+            var shownPlayerIndex = ParseShownPlayerIndex(files.shownPlayerIndex);
 
             byte[] bytes;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -118,6 +119,17 @@ namespace ElympicsPlayPad.Replay
             if (Guid.TryParse(value!.Trim(), out var userId))
                 return userId;
             _logger.WithMethodName().LogWarning($"The shownUserId \"{value}\" is not a user ID (a GUID), so it is ignored. Send shownPlayerIndex to pick a player by number.");
+            return null;
+        }
+
+        /// <summary>A missing, blank or negative value is no index. Anything but an integer is too, with a warning.</summary>
+        private int? ParseShownPlayerIndex(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+            if (int.TryParse(value!.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var index))
+                return index >= 0 ? index : null;
+            _logger.WithMethodName().LogWarning($"The shownPlayerIndex \"{value}\" is not a player index (an integer), so it is ignored.");
             return null;
         }
     }

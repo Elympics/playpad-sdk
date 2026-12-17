@@ -137,26 +137,13 @@ namespace ElympicsPlayPad.ExternalCommunicators.WebCommunication
                     return default;
             try
             {
-                return ParseResponse<TReturn>(ticketStatus.Response!.response);
+                var fromJsonObject = JsonUtility.FromJson<TReturn>(ticketStatus.Response!.response);
+                return fromJsonObject;
             }
             catch (Exception)
             {
                 throw logger.LogExceptionAndReturn(new ProtocolException($"Failed to parse response data to {nameof(TReturn)}", ticketStatus.Response!.type));
             }
-        }
-
-        /// <summary>
-        /// JsonUtility can't tell a missing field from 0, so a response with non-zero defaults (<see cref="IResponseWithDefaults"/>)
-        /// starts from them, and the JSON overwrites only the fields it has.
-        /// </summary>
-        internal static TReturn ParseResponse<TReturn>(string json)
-            where TReturn : struct
-        {
-            if (default(TReturn) is not IResponseWithDefaults withDefaults)
-                return JsonUtility.FromJson<TReturn>(json);
-            var boxed = withDefaults.CreateWithDefaults();
-            JsonUtility.FromJsonOverwrite(json, boxed);
-            return (TReturn)boxed;
         }
 
         internal Dictionary<int, TicketStatus> TicketStatus { get; } = new();
