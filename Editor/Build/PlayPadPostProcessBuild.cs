@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Elympics;
 using ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js;
+using ElympicsPlayPad.Replay;
 using ElympicsPlayPad.Utility;
 using UnityEditor;
 using UnityEditor.Build;
@@ -17,6 +18,18 @@ namespace ElympicsPlayPad.Editor.Build
         private const string MetaDataFile = ".elympicsmeta.json";
         private const string BuildFolder = "Build";
 
+        /// <summary>The replay control protocol versions the game speaks: the host page reads them to know it can drive a replay.</summary>
+        internal static readonly int[] ReplayControlProtocols = { ReplayReportWriter.ProtocolVersion };
+
+        internal static string CreateMetaJson(string sdkVersion, string gameVersion) =>
+            JsonUtility.ToJson(new PlayPadMeta
+            {
+                sdkVersion = sdkVersion,
+                protocolVersion = PlayPadMessagingSystem.ProtocolVersion,
+                gameVersion = gameVersion,
+                replayControlProtocols = ReplayControlProtocols,
+            });
+
         public void OnPostprocessBuild(BuildReport report)
         {
             if (report.summary.platform != BuildTarget.WebGL)
@@ -30,14 +43,7 @@ namespace ElympicsPlayPad.Editor.Build
             {
                 var version = PlayPadSdkVersionRetriever.GetVersionStringFromAssembly();
 
-                var metaData = new PlayPadMeta
-                {
-                    sdkVersion = version,
-                    protocolVersion = PlayPadMessagingSystem.ProtocolVersion,
-                    gameVersion = config.GameVersion,
-                };
-
-                var content = JsonUtility.ToJson(metaData);
+                var content = CreateMetaJson(version, config.GameVersion);
 
                 var dir = new DirectoryInfo(report.summary.outputPath);
 

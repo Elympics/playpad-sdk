@@ -25,6 +25,7 @@ namespace ElympicsPlayPad.Protocol
         public const string GetRollingTournamentDetails = "GetRollingTournamentDetails";
         public const string SendRawTransaction = "SendRawTransaction";
         public const string GetLobbyStatus = "GetLobbyStatus";
+        public const string GetReplayFiles = "GetReplayFiles";
     }
 
     public static class WebMessageTypes
@@ -38,6 +39,7 @@ namespace ElympicsPlayPad.Protocol
         public const string RegionUpdated = "RegionUpdated";
         public const string SnapshotReplay = "SnapshotReplay";
         public const string LobbyStatusUpdated = "LobbyStatusUpdated";
+        public const string ReplayCommand = "ReplayCommand";
     }
 
     public static class VoidMessageTypes
@@ -53,6 +55,7 @@ namespace ElympicsPlayPad.Protocol
         public const string Quit = "Quit";
         public const string ShowReconnectingScreen = "ShowReconnectingScreen";
         public const string HideReconnectingScreen = "HideReconnectingScreen";
+        public const string ReplayReport = "ReplayReport";
     }
 
     public static class DebugMessageTypes

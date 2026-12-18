@@ -6,11 +6,13 @@ using System.Linq;
 using Elympics;
 using Elympics.Cysharp.Threading.Tasks;
 using Elympics.Models.Authentication;
+using Elympics.SnapshotAnalysis;
 using ElympicsPlayPad.ExternalCommunicators.Lobby;
 using ElympicsPlayPad.ExternalCommunicators.Lobby.Models;
 using ElympicsPlayPad.ExternalCommunicators.WebCommunication.Js;
 using ElympicsPlayPad.Protocol;
 using ElympicsPlayPad.Protocol.Responses;
+using ElympicsPlayPad.Protocol.VoidMessages;
 using ElympicsPlayPad.Protocol.WebMessages;
 using ElympicsPlayPad.Tests.Lobby.Common.MockSetup;
 using NSubstitute;
@@ -28,6 +30,7 @@ namespace ElympicsPlayPad.Tests
         private static readonly Guid OtherMatchId = new("20000000-0000-0000-0000-000000000002");
 
         private ElympicsMatchLauncher _launcher = null!;
+        private IPlayPadMessagingSystem _messaging = null!;
         private WebGLExternalLobby _sut = null!;
         private List<LobbyInfo> _updates = null!;
 
@@ -39,7 +42,8 @@ namespace ElympicsPlayPad.Tests
 
             var communicatorInternal = new PlayPadCommunicatorInternal(GameId, _launcher);
             communicatorInternal.Authenticate(new AuthData(UserId, "jwt", AuthType.ClientSecret), "warsaw", false).Forget();
-            _sut = new WebGLExternalLobby(Substitute.For<IPlayPadMessagingSystem>(), communicatorInternal);
+            _messaging = Substitute.For<IPlayPadMessagingSystem>();
+            _sut = new WebGLExternalLobby(_messaging, communicatorInternal);
             _updates = new List<LobbyInfo>();
             _sut.OnLobbyInfoUpdated += _updates.Add;
         }
@@ -98,6 +102,30 @@ namespace ElympicsPlayPad.Tests
             EndMatch(OtherMatchId);
 
             Assert.That(_sut.Lobby.IsMatchReady, Is.True);
+        }
+
+        [Test]
+        public void SendQuitWithTheScore()
+        {
+            _sut.Quit(new QuitArgs { Score = 5 });
+
+            _messaging.Received(1).SendVoidMessage(VoidMessageTypes.Quit, Arg.Is<QuitMessage?>(m => m.HasValue && m.Value.score == 5));
+        }
+
+        [Test]
+        public void IgnoreQuitWhileAReplayIsPlaying()
+        {
+            ReplayPlayback.IsActive = true;
+            try
+            {
+                _sut.Quit(new QuitArgs { Score = 5 });
+            }
+            finally
+            {
+                ReplayPlayback.IsActive = false;
+            }
+
+            _messaging.DidNotReceiveWithAnyArgs().SendVoidMessage<QuitMessage>(default!, default);
         }
 
         [Test]
