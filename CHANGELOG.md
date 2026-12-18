@@ -1,31 +1,17 @@
 ## [8.0.0](https://github.com/Elympics/playpad-sdk/compare/v7.0.0...v8.0.0) (2026-12-18)
 
 
-### Bug Fixes 🪲
-
-* address review of the replay control protocol ([58b5a78](https://github.com/Elympics/playpad-sdk/commit/58b5a78dd9138af6dcc0fb924c18b287d0c0e061))
-* address review of the replay control protocol ([8075a92](https://github.com/Elympics/playpad-sdk/commit/8075a92599d39d79e4924576d38e071fdc6da0fe))
-* address the re-check of the replay control fixes ([1aed855](https://github.com/Elympics/playpad-sdk/commit/1aed855ba64593ec9f17a257ac41ba4f6eb47948))
-* ignore a shownPlayerIndex that is not an integer instead of picking player 0 ([5ea2f85](https://github.com/Elympics/playpad-sdk/commit/5ea2f850bed1732b49a35b675182a9cc1db5baa1))
-* send one ended per run and log unparsable host messages ([da50402](https://github.com/Elympics/playpad-sdk/commit/da50402b9e7bac9dbeb984a19d669c9564c39c3c))
-* update the ElympicsLobby WebGL template to v0.9.1 ([451af53](https://github.com/Elympics/playpad-sdk/commit/451af53fb47ddd778fa862e6b525ca8872767a0a))
-
-
-* feat!: require Elympics 0.32.0 ([0f8ef48](https://github.com/Elympics/playpad-sdk/commit/0f8ef485e46f64c7419c850ab37be024a6254be9))
-
-
 ### Features
 
-* ignore quit while an Elympics replay is playing ([c4e73ac](https://github.com/Elympics/playpad-sdk/commit/c4e73ac71970c48180e2a96f0d20e3b540cd970a))
-* make the replay's shown user optional and add a shown player index ([d3d64b9](https://github.com/Elympics/playpad-sdk/commit/d3d64b97c110d748a8d9f234c490ce40cb3f01a5))
-* replay control protocol 3 for snapshot replays ([e23b06a](https://github.com/Elympics/playpad-sdk/commit/e23b06acd16c139b8b3ecf10bb91b9e144738af1))
-* update the ElympicsLobby WebGL template to elympics-lobby-unity-webgl-template!34 ([af0f3b1](https://github.com/Elympics/playpad-sdk/commit/af0f3b1c60e7209ee1616eb1a551be2364a92fdc))
-* Update the ElympicsLobby WebGL template to v0.9.0 ([d8535a1](https://github.com/Elympics/playpad-sdk/commit/d8535a1c1196d4205b1c45264bfe66e6b70e8d89))
+* replay control protocol 3 for snapshot replays: a host page plays, stops, seeks and changes the speed of a replay, and gets reports back (handshake `gameMode: "replay"`, `GetReplayFiles` with an optional `shownUserId` and `shownPlayerIndex`, the `ReplayCommand` web event, `ReplayReport` messages) ([e23b06a](https://github.com/Elympics/playpad-sdk/commit/e23b06acd16c139b8b3ecf10bb91b9e144738af1), [d3d64b9](https://github.com/Elympics/playpad-sdk/commit/d3d64b97c110d748a8d9f234c490ce40cb3f01a5))
+* ignore quit while an Elympics replay is playing (requires Elympics 0.32.0) ([c4e73ac](https://github.com/Elympics/playpad-sdk/commit/c4e73ac71970c48180e2a96f0d20e3b540cd970a), [0f8ef48](https://github.com/Elympics/playpad-sdk/commit/0f8ef485e46f64c7419c850ab37be024a6254be9))
+* update the ElympicsLobby WebGL template to host Unity Player Replay, with a replay timeline and an optional player index ([d8535a1](https://github.com/Elympics/playpad-sdk/commit/d8535a1c1196d4205b1c45264bfe66e6b70e8d89), [451af53](https://github.com/Elympics/playpad-sdk/commit/451af53fb47ddd778fa862e6b525ca8872767a0a), [af0f3b1](https://github.com/Elympics/playpad-sdk/commit/af0f3b1c60e7209ee1616eb1a551be2364a92fdc))
 
 
 ### BREAKING CHANGES :warning:
 
 * PlayPad now requires Elympics SDK 0.32.0.
+* `IPlayPadMessagingSystem` has a new member, `SendVoidMessageStringified(string messageType, string payload)`. Custom implementations must add it.
 
 
 
