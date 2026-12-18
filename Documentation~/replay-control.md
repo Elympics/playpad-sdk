@@ -17,10 +17,15 @@ Each started replay sends its own `loaded`. After `ended` with `why: "gave-up"` 
 The handshake path is an offline mode (see [offline-game-modes.md](offline-game-modes.md)): no authentication, matchmaking or lobby. After the handshake, PlayPad sends `GetReplayFiles {}` and the host answers
 
 ```json
-{ "framesFile": "https://...", "shownUserId": "<guid>", "protocolVersions": [3] }
+{ "framesFile": "https://...", "shownUserId"?: "<guid>", "shownPlayerIndex"?: 0, "protocolVersions": [3] }
 ```
 
-PlayPad sends the request right after the handshake (the host waits 20 s for it) and waits 30 s for the answer. PlayPad gives up, with a reason, when the request fails or gets no answer in 30 s, `framesFile` or `shownUserId` is missing or not a user ID, `protocolVersions` lacks `3`, the download fails or takes longer than 60 s, or the SDK refuses the replay.
+`shownUserId` and `shownPlayerIndex` are optional, and they pick the player to watch: the player with that user ID, else the one with that index, else the lowest-numbered human player.
+
+- `shownUserId` means only a user ID. A GUID is passed on. Missing or blank means none. Anything else (including `0` or `1`) logs a warning and counts as none: it is never read as a player index, and it never makes PlayPad give up.
+- `shownPlayerIndex` is an integer. Missing, `null`, blank or negative means none; `0` is player 0. Anything that is not an integer (`true`, `"abc"`, `1.5`) logs a warning and counts as none.
+
+PlayPad sends the request right after the handshake (the host waits 20 s for it) and waits 30 s for the answer. PlayPad gives up, with a reason, when the request fails or gets no answer in 30 s, `framesFile` is missing, `protocolVersions` lacks `3`, the download fails or takes longer than 60 s, or the SDK refuses the replay.
 
 ### Frames file download
 

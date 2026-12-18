@@ -16,7 +16,7 @@ namespace ElympicsPlayPad.Tests.Replay
         {
             var sut = new ReplayLauncher(null!, "game");
 
-            var reason = await sut.LaunchAsync(new byte[] { 1, 2, 3 }, Guid.NewGuid(), CancellationToken.None);
+            var reason = await sut.LaunchAsync(new byte[] { 1, 2, 3 }, Guid.NewGuid(), null, CancellationToken.None);
 
             StringAssert.StartsWith("Could not read the replay file:", reason);
         });

@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Globalization;
 using System.Threading;
 using Elympics.Core.Logger;
 using Elympics.Cysharp.Threading.Tasks;
@@ -19,7 +20,9 @@ namespace ElympicsPlayPad.Replay
     internal interface IReplayLauncher
     {
         /// <returns>Null when the replay was launched, else why it wasn't.</returns>
-        UniTask<string?> LaunchAsync(byte[] fileBytes, Guid shownUserId, CancellationToken ct);
+        /// <param name="shownUserId">The player to watch by user ID, if any.</param>
+        /// <param name="shownPlayerIndex">The player to watch by index, when the user ID doesn't pick one.</param>
+        UniTask<string?> LaunchAsync(byte[] fileBytes, Guid? shownUserId, int? shownPlayerIndex, CancellationToken ct);
     }
 
     /// <summary>
@@ -84,12 +87,10 @@ namespace ElympicsPlayPad.Replay
 
             if (string.IsNullOrWhiteSpace(files.framesFile))
                 return "The host sent no framesFile.";
-            if (string.IsNullOrWhiteSpace(files.shownUserId))
-                return "The host sent no shownUserId.";
             if (files.protocolVersions == null || Array.IndexOf(files.protocolVersions, ReplayReportWriter.ProtocolVersion) < 0)
                 return $"The host doesn't speak replay control protocol {ReplayReportWriter.ProtocolVersion}.";
-            if (!Guid.TryParse(files.shownUserId, out var shownUserId))
-                return $"The shownUserId \"{files.shownUserId}\" is not a user ID.";
+            var shownUserId = ParseShownUserId(files.shownUserId);
+            var shownPlayerIndex = ParseShownPlayerIndex(files.shownPlayerIndex);
 
             byte[] bytes;
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -107,7 +108,29 @@ namespace ElympicsPlayPad.Replay
                 return $"Could not download the replay file: {e.Message}";
             }
 
-            return await _launcher.LaunchAsync(bytes, shownUserId, ct);
+            return await _launcher.LaunchAsync(bytes, shownUserId, shownPlayerIndex, ct);
+        }
+
+        /// <summary>A missing or blank value is no user ID. Anything but a GUID is too, with a warning: it is never read as a player index.</summary>
+        private Guid? ParseShownUserId(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+            if (Guid.TryParse(value!.Trim(), out var userId))
+                return userId;
+            _logger.WithMethodName().LogWarning($"The shownUserId \"{value}\" is not a user ID (a GUID), so it is ignored. Send shownPlayerIndex to pick a player by number.");
+            return null;
+        }
+
+        /// <summary>A missing, blank or negative value is no index. Anything but an integer is too, with a warning.</summary>
+        private int? ParseShownPlayerIndex(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+            if (int.TryParse(value!.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var index))
+                return index >= 0 ? index : null;
+            _logger.WithMethodName().LogWarning($"The shownPlayerIndex \"{value}\" is not a player index (an integer), so it is ignored.");
+            return null;
         }
     }
 }
